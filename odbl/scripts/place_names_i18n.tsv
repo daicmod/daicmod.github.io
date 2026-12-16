@@ -1,0 +1,104 @@
+# 施設DB（kyoto_places.db）の英語名・中国語名（簡体字）の翻訳表。osm_sqlite.py が読む。
+# 中国語名はアプリが非対応のため、osm_sqlite.py --zh を付けたときだけ DB に入る（既定は英語名だけ使う）。
+# 列（タブ区切り）: name_ja <TAB> subcategory <TAB> name_en <TAB> name_zh
+# - name_ja が完全一致（NFKC）した施設に適用し、OSM の name:en / name:zh より優先する。
+# - subcategory を書くとその分類の施設だけに当てる（同名の駅・石碑・交番などを避けるため）。空なら分類を問わない。
+# - name_en / name_zh は空でもよい（空の列は OSM の値のまま）。
+# - どの施設にも当たらなかった行は、osm_sqlite.py の実行ログ「翻訳表の未使用」に出る。
+# 表記は 京都市観光協会・京阪電車・LIVE JAPAN 等の中国語（簡体字）ページと各施設の英語名で確認（2026-12）。
+#
+# --- 世界遺産・主要寺社 ---
+清水寺	temple	Kiyomizu-dera Temple	清水寺
+金閣寺	temple	Kinkaku-ji Temple	金阁寺
+銀閣寺	temple	Ginkaku-ji Temple	银阁寺
+伏見稲荷大社		Fushimi Inari Taisha Shrine	伏见稻荷大社
+二条城		Nijo-jo Castle	二条城
+二条城二ノ丸御殿		Ninomaru Palace, Nijo-jo Castle	二条城二之丸御殿
+伏見城		Fushimi Castle	伏见城
+八坂神社	shrine	Yasaka Shrine	八坂神社
+平安神宮	shrine	Heian Jingu Shrine	平安神宫
+下鴨神社	shrine	Shimogamo Shrine	下鸭神社
+上賀茂神社	shrine	Kamigamo Shrine	上贺茂神社
+東寺	temple	To-ji Temple	东寺
+三十三間堂		Sanjusangen-do Temple	三十三间堂
+知恩院	temple	Chion-in Temple	知恩院
+南禅寺	temple	Nanzen-ji Temple	南禅寺
+天龍寺		Tenryu-ji Temple	天龙寺
+龍安寺		Ryoan-ji Temple	龙安寺
+仁和寺	temple	Ninna-ji Temple	仁和寺
+大徳寺	temple	Daitoku-ji Temple	大德寺
+東福寺	temple	Tofuku-ji Temple	东福寺
+西本願寺	temple	Nishi Hongan-ji Temple	西本愿寺
+東本願寺	temple	Higashi Hongan-ji Temple	东本愿寺
+北野天満宮	shrine	Kitano Tenmangu Shrine	北野天满宫
+醍醐寺	temple	Daigo-ji Temple	醍醐寺
+高台寺		Kodai-ji Temple	高台寺
+建仁寺	temple	Kennin-ji Temple	建仁寺
+妙心寺		Myoshin-ji Temple	妙心寺
+西芳寺		Saiho-ji Temple (Moss Temple)	西芳寺（苔寺）
+高山寺		Kozan-ji Temple	高山寺
+平等院		Byodo-in Temple	平等院
+宇治上神社		Ujigami Shrine	宇治上神社
+石清水八幡宮	shrine	Iwashimizu Hachimangu Shrine	石清水八幡宫
+# --- 寺社（その他） ---
+鞍馬寺	temple	Kurama-dera Temple	鞍马寺
+三千院	temple	Sanzen-in Temple	三千院
+寂光院		Jakko-in Temple	寂光院
+大覚寺	temple	Daikaku-ji Temple	大觉寺
+神護寺	temple	Jingo-ji Temple	神护寺
+晴明神社	shrine	Seimei Shrine	晴明神社
+安井金比羅宮		Yasui Konpiragu Shrine	安井金比罗宫
+野宮神社		Nonomiya Shrine	野宫神社
+化野念仏寺		Adashino Nenbutsu-ji Temple	化野念佛寺
+常寂光寺		Jojakko-ji Temple	常寂光寺
+祇王寺	temple	Gio-ji Temple	祇王寺
+宝厳院		Hogon-in Temple	宝严院
+詩仙堂丈山寺		Shisen-do	诗仙堂
+曼殊院	temple	Manshu-in Temple	曼殊院
+圓光寺	temple	Enko-ji Temple	圆光寺
+壬生寺	temple	Mibu-dera Temple	壬生寺
+青蓮院		Shoren-in Temple	青莲院
+頂法寺		Rokkakudo Temple (Choho-ji)	六角堂（顶法寺）
+法観寺		Hokan-ji Temple (Yasaka Pagoda)	法观寺（八坂塔）
+本能寺跡		Site of Honno-ji Temple	本能寺遗址
+# --- 皇室関連 ---
+京都御所	castle	Kyoto Imperial Palace	京都御所
+京都御苑	park	Kyoto Gyoen National Garden	京都御苑
+仙洞御所		Sento Imperial Palace	仙洞御所
+桂離宮		Katsura Imperial Villa	桂离宫
+修学院離宮		Shugakuin Imperial Villa	修学院离宫
+# --- 街並み・名所 ---
+祇園	attraction	Gion	祇园
+先斗町		Pontocho	先斗町
+二寧坂		Ninenzaka	二宁坂
+産寧坂		Sannenzaka	产宁坂
+哲学の道		Philosopher's Path	哲学之道
+渡月橋		Togetsukyo Bridge	渡月桥
+嵐山		Arashiyama	岚山
+竹林の道		Arashiyama Bamboo Grove	竹林小径
+嵐山竹林		Arashiyama Bamboo Grove	岚山竹林
+錦市場		Nishiki Market	锦市场
+錦天満宮		Nishiki Tenmangu Shrine	锦天满宫
+新京極通		Shinkyogoku Shopping Street	新京极商店街
+清水坂		Kiyomizu-zaka Slope	清水坂
+金閣		Golden Pavilion (Kinkaku)	金阁
+宇治橋		Uji Bridge	宇治桥
+鴨川公園		Kamogawa Park	鸭川公园
+鴨川デルタ		Kamogawa Delta	鸭川三角洲
+京都タワー		Kyoto Tower	京都塔
+円山公園	park	Maruyama Park	圆山公园
+梅小路公園		Umekoji Park	梅小路公园
+岡崎公園		Okazaki Park	冈崎公园
+# --- 博物館・美術館・劇場・テーマパーク ---
+京都国立博物館		Kyoto National Museum	京都国立博物馆
+京都水族館		Kyoto Aquarium	京都水族馆
+京都鉄道博物館		Kyoto Railway Museum	京都铁道博物馆
+京都国際マンガミュージアム		Kyoto International Manga Museum	京都国际漫画博物馆
+東映太秦映画村		Toei Kyoto Studio Park	东映太秦映画村
+京都府立植物園		Kyoto Botanical Gardens	京都府立植物园
+京都国立近代美術館		The National Museum of Modern Art, Kyoto	京都国立近代美术馆
+京都府京都文化博物館		The Museum of Kyoto	京都文化博物馆
+祇園甲部歌舞練場		Gion Kobu Kaburenjo Theater	祇园甲部歌舞练场
+南座		Minamiza Theatre	南座
+宇治市源氏物語ミュージアム		The Tale of Genji Museum	宇治市源氏物语博物馆
+月桂冠大倉記念館		Gekkeikan Okura Sake Museum	月桂冠大仓纪念馆

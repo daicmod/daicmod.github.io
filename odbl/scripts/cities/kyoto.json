@@ -1,0 +1,61 @@
+{
+  "_comment": "都市ごとのデータ設定（scripts/city_config.py が読む）。都市は環境変数 ZEROGIGA_CITY か各スクリプトの --city で選ぶ（既定 kyoto）。アプリ側の設定は lib/core/city_config.dart。",
+  "id": "kyoto",
+  "label": "京都",
+  "app": {
+    "_comment": "scripts/set_city.py がアプリ側（Android・iOS・pubspec・lib/core/city_selected.dart）に書き込む値。公開後の application_id は変えない",
+    "application_id": "io.github.daicmod.zerogigamap",
+    "widget_scheme": "zerogigamapkyoto",
+    "name": {"ja": "ゼロギガマップ京都", "en": "Kyoto Transit Offline"}
+  },
+  "feeds": [
+    {
+      "key": "bus",
+      "label": "京都市バス",
+      "kind": "bus",
+      "url": "https://api.odpt.org/api/v4/files/odpt/KyotoMunicipalTransportation/Kyoto_City_Bus_GTFS.zip?date=current",
+      "dir_prefix": "Kyoto_City_Bus_GTFS",
+      "id_prefix": ""
+    },
+    {
+      "key": "subway",
+      "label": "京都市営地下鉄",
+      "kind": "rail",
+      "url": "https://api.odpt.org/api/v4/files/odpt/KyotoMunicipalTransportation/Kyoto_City_Subway_GTFS.zip?date=current",
+      "dir_prefix": "Kyoto_City_Subway_GTFS",
+      "id_prefix": "subway:"
+    },
+    {
+      "key": "kyotobus",
+      "label": "京都バス",
+      "kind": "bus",
+      "url": "https://api.odpt.org/api/v4/files/odpt/KyotoBus/AllLines.zip?date=current",
+      "dir_prefix": "Kyoto_Bus_GTFS",
+      "id_prefix": "kyotobus:",
+      "catalog": "https://ckan.odpt.org/dataset/kyoto_bus_all_lines",
+      "alternatives": ["https://api.odpt.org/api/v4/files/odpt/KyotoBus/AllLinesAnotherversion.zip?date=current"],
+      "route_name_prefix": {"ja": "京都バス", "en": "Kyoto Bus"}
+    }
+  ],
+  "feed_search_terms": ["京都", "Kyoto"],
+  "feed_search_exclude": ["東京都", "Tokyo"],
+  "pref_id": 26,
+  "osm_pbf": "data/kansai-latest.osm.pbf",
+  "osm_pbf_url": "https://download.geofabrik.de/asia/japan/kansai/kansai-latest.osm.pbf",
+  "places_bbox": [135.45, 34.85, 136.00, 35.30],
+  "map_bbox": [135.45, 34.85, 136.00, 35.30],
+  "walk_bbox_feeds": ["bus", "kyotobus"],
+  "walk_bbox_fallback": [135.70, 34.95, 135.80, 35.05],
+  "assets": {
+    "pmtiles": "assets/map/kyoto.pmtiles",
+    "walk_graph": "assets/map/kyoto_walk_graph.bin",
+    "places": "assets/map/kyoto_places.bin"
+  },
+  "master_pmtiles": "data/master/kyoto.pmtiles",
+  "master_places_db": "data/master/kyoto_places.db",
+  "rail_operators": ["京都市交通局", "京都市営地下鉄", "kyoto municipal", "kyoto city subway"],
+  "station_fallback_suffix": {"ja": "（地下鉄）", "ja-Hrkt": "（ちかてつ）", "roma": " (Subway)", "english": " (Subway)"},
+  "chain_spiders": true,
+  "stop_group_max_m": 1000,
+  "stop_name_overrides": {}
+}

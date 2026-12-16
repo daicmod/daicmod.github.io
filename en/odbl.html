@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenStreetMap-derived data (ODbL) — Kyoto Transit Offline</title>
+  <meta name="description" content="OpenStreetMap-derived databases in Kyoto Transit Offline and how they are made (generation scripts)">
+  <link rel="alternate" hreflang="ja" href="../odbl.html">
+  <link rel="alternate" hreflang="en" href="odbl.html">
+  <link rel="icon" href="../favicon.png">
+  <link rel="stylesheet" href="../style.css">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="../img/icon.png" alt="">Kyoto Transit Offline</a>
+      <nav class="site-nav">
+        <a href="./">Home</a>
+        <a href="../odbl.html" hreflang="ja" lang="ja">日本語</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="doc">
+    <div class="wrap">
+      <h1>OpenStreetMap-derived data (ODbL)</h1>
+      <p class="updated">Last updated: December 16, 2026</p>
+
+      <p>The smartphone app Kyoto Transit Offline (Japanese name: ゼロギガマップ京都, "the app") includes the following databases made from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> data.</p>
+      <table>
+        <tr>
+          <th>Database</th>
+          <th>Used for</th>
+        </tr>
+        <tr>
+          <td>Place database</td>
+          <td>Searching by the names of temples, shrines, sights and shops; showing nearby places</td>
+        </tr>
+        <tr>
+          <td>Walking network</td>
+          <td>Walking routes and times between your origin or destination and stops, and for transfers</td>
+        </tr>
+      </table>
+      <p>These are derivative databases of OpenStreetMap, made available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL) 1.0</a>. Map data © OpenStreetMap contributors</p>
+
+      <h2>How they are made (generation scripts)</h2>
+      <p>Under section 4.6 of the ODbL, the scripts used to generate these databases are published here as the method of making the alterations to the original data. Anyone can get them free of charge.</p>
+      <ul>
+        <li><a href="../odbl/scripts/osm_update.cmd">osm_update.cmd</a> — the steps, in order</li>
+        <li><a href="../odbl/scripts/cities/kyoto.json">cities/kyoto.json</a>, <a href="../odbl/scripts/city_config.py">city_config.py</a> — areas (bounding boxes) and input files</li>
+      </ul>
+      <h3>Walking network</h3>
+      <ul>
+        <li><a href="../odbl/scripts/osm_csr.py">osm_csr.py</a> — builds the walking network from OpenStreetMap ways</li>
+        <li><a href="../odbl/scripts/walk_format.py">walk_format.py</a> — the binary format used by the app (KWG2)</li>
+      </ul>
+      <h3>Place database</h3>
+      <ul>
+        <li><a href="../odbl/scripts/osm_sqlite.py">osm_sqlite.py</a> — extracts and categorizes places from OpenStreetMap</li>
+        <li><a href="../odbl/scripts/place_scope.py">place_scope.py</a> — area and categories covered</li>
+        <li><a href="../odbl/scripts/atp_places.py">atp_places.py</a> — matches chain stores against <a href="https://www.alltheplaces.xyz/">All the Places</a> (CC0) and the official store lists of each chain (facts only: names and locations), and replaces them</li>
+        <li><a href="../odbl/scripts/wikidata_names.py">wikidata_names.py</a> — English names of sights from <a href="https://www.wikidata.org/">Wikidata</a> (CC0)</li>
+        <li><a href="../odbl/scripts/place_names_i18n.tsv">place_names_i18n.tsv</a> — English name table</li>
+        <li><a href="../odbl/scripts/places_bin.py">places_bin.py</a>, <a href="../odbl/scripts/timetable_format.py">timetable_format.py</a> — the binary format used by the app (KPL1)</li>
+      </ul>
+
+      <h2>Input data and requirements</h2>
+      <ul>
+        <li>OpenStreetMap: the Geofabrik <a href="https://download.geofabrik.de/asia/japan/kansai.html">Kansai extract</a> (kansai-latest.osm.pbf), as of when each version of the app was built.</li>
+        <li>The walking network covers the area of the stops plus about 1 km. Without timetable data, walk_bbox_fallback in cities/kyoto.json is used.</li>
+        <li>Python 3, with the pyrosm, numpy and scipy packages.</li>
+      </ul>
+      <p>The part that fetches non-OpenStreetMap data (the official store lists of each chain) is not included, as it does not alter OpenStreetMap data.</p>
+      <p>If you need a machine-readable copy of the databases themselves, please contact us at the address below. We will provide it free of charge.</p>
+
+      <h2>Contact</h2>
+      <p><a href="mailto:zerogigamap@gmail.com">zerogigamap@gmail.com</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-links">
+        <a href="./">Home</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="../odbl.html" hreflang="ja" lang="ja">日本語</a>
+      </div>
+      <div>© 2026 Kyoto Transit Offline</div>
+    </div>
+  </footer>
+</body>
+
+</html>
