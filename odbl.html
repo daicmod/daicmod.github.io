@@ -42,6 +42,14 @@
           <td>歩行ネットワーク</td>
           <td>出発地・目的地と停留所の間、乗り換えの徒歩経路と所要時間</td>
         </tr>
+        <tr>
+          <td>乗り換えの徒歩時間</td>
+          <td>時刻表データのうち、近くの停留所どうしの徒歩時間（歩行ネットワーク上の道なり距離から計算）</td>
+        </tr>
+        <tr>
+          <td>地図タイル</td>
+          <td>地図の表示（<a href="https://protomaps.com/">Protomaps</a> のタイルから京都の範囲を切り出したもの）</td>
+        </tr>
       </table>
       <p>これらは OpenStreetMap の派生データベースで、<a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL) 1.0</a> のもとで提供します。地図データ © OpenStreetMap contributors</p>
 
@@ -55,6 +63,12 @@
       <ul>
         <li><a href="odbl/scripts/osm_csr.py">osm_csr.py</a> … OpenStreetMap の道路から歩行ネットワークを作る</li>
         <li><a href="odbl/scripts/walk_format.py">walk_format.py</a> … アプリ用のバイナリ形式（KWG2）</li>
+        <li><a href="odbl/scripts/walk_transfers.py">walk_transfers.py</a> … 歩行ネットワーク上の道なり距離から、乗り換えの徒歩時間を計算する</li>
+      </ul>
+      <h3>地図タイル</h3>
+      <ul>
+        <li><a href="odbl/scripts/make_pmtiles.py">make_pmtiles.py</a> … Protomaps の日次ビルドから範囲とズームを切り出す</li>
+        <li><a href="odbl/scripts/optimize_tiles.py">optimize_tiles.py</a> … 地図のスタイルが使わないレイヤー・属性を取り除く（図形は変えない）</li>
       </ul>
       <h3>施設データベース</h3>
       <ul>
@@ -70,7 +84,7 @@
       <ul>
         <li>OpenStreetMap: Geofabrik の <a href="https://download.geofabrik.de/asia/japan/kansai.html">関西地方の抽出データ</a>（kansai-latest.osm.pbf）。アプリの各版を作った時点の最新のものを使っています。</li>
         <li>歩行ネットワークの範囲は、停留所の範囲から約1km広げたものです。時刻表データが無いときは cities/kyoto.json の walk_bbox_fallback を使います。</li>
-        <li>Python 3。追加のパッケージとして pyrosm・numpy・scipy を使います。</li>
+        <li>Python 3。追加のパッケージとして pyrosm・numpy・scipy・pmtiles を使います。</li>
       </ul>
       <p>OpenStreetMap 以外のデータ（各チェーンの公式店舗一覧）を取得する部分は、OpenStreetMap のデータの加工ではないため載せていません。</p>
       <p>データベースそのもの（機械可読形式）の複製が必要な場合も、下の連絡先までご連絡ください。無償でお渡しします。</p>

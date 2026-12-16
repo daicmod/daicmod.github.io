@@ -42,6 +42,14 @@
           <td>Walking network</td>
           <td>Walking routes and times between your origin or destination and stops, and for transfers</td>
         </tr>
+        <tr>
+          <td>Transfer walking times</td>
+          <td>The walking times between nearby stops in the timetable data (computed from distances along the walking network)</td>
+        </tr>
+        <tr>
+          <td>Map tiles</td>
+          <td>Map display (the Kyoto area cut out of <a href="https://protomaps.com/">Protomaps</a> tiles)</td>
+        </tr>
       </table>
       <p>These are derivative databases of OpenStreetMap, made available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL) 1.0</a>. Map data © OpenStreetMap contributors</p>
 
@@ -55,6 +63,12 @@
       <ul>
         <li><a href="../odbl/scripts/osm_csr.py">osm_csr.py</a> — builds the walking network from OpenStreetMap ways</li>
         <li><a href="../odbl/scripts/walk_format.py">walk_format.py</a> — the binary format used by the app (KWG2)</li>
+        <li><a href="../odbl/scripts/walk_transfers.py">walk_transfers.py</a> — computes transfer walking times from distances along the walking network</li>
+      </ul>
+      <h3>Map tiles</h3>
+      <ul>
+        <li><a href="../odbl/scripts/make_pmtiles.py">make_pmtiles.py</a> — cuts the area and zoom levels out of the Protomaps daily build</li>
+        <li><a href="../odbl/scripts/optimize_tiles.py">optimize_tiles.py</a> — removes layers and attributes the map styles do not use (geometry is unchanged)</li>
       </ul>
       <h3>Place database</h3>
       <ul>
@@ -70,7 +84,7 @@
       <ul>
         <li>OpenStreetMap: the Geofabrik <a href="https://download.geofabrik.de/asia/japan/kansai.html">Kansai extract</a> (kansai-latest.osm.pbf), as of when each version of the app was built.</li>
         <li>The walking network covers the area of the stops plus about 1 km. Without timetable data, walk_bbox_fallback in cities/kyoto.json is used.</li>
-        <li>Python 3, with the pyrosm, numpy and scipy packages.</li>
+        <li>Python 3, with the pyrosm, numpy, scipy and pmtiles packages.</li>
       </ul>
       <p>The part that fetches non-OpenStreetMap data (the official store lists of each chain) is not included, as it does not alter OpenStreetMap data.</p>
       <p>If you need a machine-readable copy of the databases themselves, please contact us at the address below. We will provide it free of charge.</p>
