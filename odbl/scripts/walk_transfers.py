@@ -21,19 +21,11 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import walk_format  # noqa: E402
+from geo import METERS_PER_DEG, planar_m  # noqa: E402,F401  planar_m は build_timetable も使う
 
-METERS_PER_DEG = 111320.0  # Dart 側（geo.dart / walk_graph.dart）と同じ
 GRID_CELL_M = 200.0
 # 辺に寄せるとき、最寄りノードの距離にこれを足した範囲のノードの辺を調べる（walk_graph.dart と同じ）
 SNAP_EXTRA_M = 120.0
-
-
-def planar_m(lat1, lon1, lat2, lon2) -> float:
-    """Dart の metersBetween と同じ平面近似。"""
-    cos_lat = math.cos((lat1 + lat2) / 2 * math.pi / 180)
-    dx = (lon1 - lon2) * METERS_PER_DEG * cos_lat
-    dy = (lat1 - lat2) * METERS_PER_DEG
-    return math.hypot(dx, dy)
 
 
 class WalkGraph:
@@ -52,6 +44,16 @@ class WalkGraph:
         self._grid: dict[tuple[int, int], list[int]] = defaultdict(list)
         for i in range(n):
             self._grid[self._cell(self.lat[i], self.lon[i])].append(i)
+        self._reach: dict[int, float] = {}  # snap の枝刈り用（_edge_reach。使うノードだけ求める）
+
+    def _edge_reach(self, u: int) -> float:
+        """u から出る辺の、u から最も遠い端までの直線距離(m)の上限（平面近似の緯度差の誤差の余裕込み）。"""
+        far = 0.0
+        lat_u, lon_u = self.lat[u], self.lon[u]
+        for k in range(self.off[u], self.off[u + 1]):
+            v = self.adj[k]
+            far = max(far, planar_m(lat_u, lon_u, self.lat[v], self.lon[v]))
+        return far * 1.001 + 1.0
 
     @classmethod
     def load(cls, path: str) -> "WalkGraph":
@@ -91,8 +93,17 @@ class WalkGraph:
         kx = METERS_PER_DEG * math.cos(lat * math.pi / 180)
         ky = METERS_PER_DEG
         best = (d0, {n0: 0.0}, (n0, -1))
+        reach = self._reach
         for u in self.nodes_within(lat, lon, d0 + SNAP_EXTRA_M):
             ux, uy = (self.lon[u] - lon) * kx, (self.lat[u] - lat) * ky
+            # u から出る辺上の点は u から reach(u) 以内。それでも今の最良より遠いなら辺を調べない
+            # （結果は全部調べたときと同じ。余裕を持たせて枝刈りしすぎないようにしている）
+            r_u = reach.get(u)
+            if r_u is None:
+                r_u = reach[u] = self._edge_reach(u)
+            lim = best[0] + r_u
+            if ux * ux + uy * uy > lim * lim:
+                continue
             for k in range(self.off[u], self.off[u + 1]):
                 v = self.adj[k]
                 vx, vy = (self.lon[v] - lon) * kx, (self.lat[v] - lat) * ky

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""施設DBの「閉業の扱い」を決める一覧（osm_sqlite.py / check_place_stats.py から import する）。
+"""施設DBの「閉業の扱い」を決める一覧（osm_sqlite.py / check_place.py --stats から import する）。
 
 施設を次の4つに分ける:
   stable  : 普通は閉業しない施設（公園・寺社・学校・駅など）。OSMのまま信用する。
@@ -11,7 +11,7 @@
 小分類より先にチェーンとして扱う）。分類名は osm_sqlite.py の category/subcategory。
 
 ブランドの表記ゆれは aliases に OSM の brand 値をそのまま並べる（brand:ja → brand の順で
-取った値。check_place_stats.py --top 0 のブランド一覧で確認できる）。brand タグが無く名前だけの
+取った値。check_place.py --stats --top 0 のブランド一覧で確認できる）。brand タグが無く名前だけの
 店もあるので、取り違えにくいチェーンだけ name_re（name_ja の正規表現）でも拾う。
 site は公式サイトのドメイン。店舗検索ページのURL・利用規約・robots.txt は、照合スクリプトを
 書くときに個別に確認すること（ここには載せていない）。
@@ -94,12 +94,12 @@ CHAINS: list[Chain] = [
        ["セブン-イレブン", "7 ELEVEN", "7-Eleven", "セブンイレブン"],
        r"^(セブン-?イレブン|7-?eleven)", "sej.co.jp", 1),
     _c("familymart", "ファミリーマート", "convenience",
-       ["ファミリーマート", "FamilyMart"], r"^(ファミリーマート|familymart)", "family.co.jp", 1),
+       ["ファミリーマート", "FamilyMart"], r"^(ファミリー?マート|familymart)", "family.co.jp", 1),
     _c("lawson", "ローソン", "convenience",
        ["ローソン", "LAWSON", "Lawson", "ナチュラルローソン"], r"^(ナチュラル)?(ローソン|lawson)(?!\s?(ストア|store))",
        "lawson.co.jp", 1),
     _c("lawson_store100", "ローソンストア100", "convenience",
-       ["ローソンストア100"], r"^(ローソンストア|lawson\s?store\s?)100", "lawson.co.jp", 2),
+       ["ローソンストア100"], r"^(ローソンストアー?|lawson\s?store\s?)100", "lawson.co.jp", 2),
     _c("ministop", "ミニストップ", "convenience",
        ["ミニストップ", "MINISTOP"], r"^(ミニストップ|ministop)", "ministop.co.jp", 1),
     _c("daily_yamazaki", "デイリーヤマザキ", "convenience",
@@ -109,7 +109,7 @@ CHAINS: list[Chain] = [
     _c("mcdonalds", "マクドナルド", "food", ["マクドナルド"], r"^マクドナルド", "mcdonalds.co.jp", 1),
     _c("ohsho", "餃子の王将", "food", ["餃子の王将"], r"^餃子の王将", "ohsho.co.jp", 1),
     _c("sukiya", "すき家", "food", ["すき家"], r"^すき家", "sukiya.jp", 1),
-    _c("coco_ichibanya", "CoCo壱番屋", "food", ["CoCo壱番屋"], r"^coco壱番屋", "ichibanya.co.jp", 1),
+    _c("coco_ichibanya", "CoCo壱番屋", "food", ["CoCo壱番屋"], r"^(カレーハウス)?coco壱番屋", "ichibanya.co.jp", 1),
     _c("tenkaippin", "天下一品", "food", ["天下一品"], r"^天下一品", None, 2),
     _c("gusto", "ガスト", "food", ["ガスト"], r"^ガスト", "skylark.co.jp", 2),
     _c("sato", "和食さと", "food", ["和食さと"], r"^和食さと", None, 2),
@@ -133,7 +133,7 @@ CHAINS: list[Chain] = [
     _c("yayoiken", "やよい軒", "food", ["やよい軒"], r"^やよい軒", None, 3),
     _c("bikkuri_donkey", "びっくりドンキー", "food", ["びっくりドンキー"], r"^びっくりドンキー", None, 3),
     _c("jolly_pasta", "ジョリーパスタ", "food", ["ジョリーパスタ"], r"^ジョリーパスタ", None, 3),
-    _c("rairaitei", "来来亭", "food", ["来来亭"], r"^来来亭", None, 3),
+    _c("rairaitei", "来来亭", "food", ["来来亭"], r"^(ラーメン)?来来亭", None, 3),
     _c("gyukaku", "牛角", "food", ["牛角"], r"^牛角", None, 3),
     _c("royal_host", "ロイヤルホスト", "food", ["ロイヤルホスト"], r"^ロイヤルホスト", None, 3),
 
@@ -143,11 +143,12 @@ CHAINS: list[Chain] = [
     _c("komeda", "コメダ珈琲店", "cafe", ["コメダ珈琲店"], r"^コメダ珈琲", "komeda.co.jp", 2),
     _c("doutor", "ドトールコーヒー", "cafe", ["ドトール", "ドトールコーヒーショップ"], r"^ドトール",
        "doutor.co.jp", 2),
-    _c("tullys", "タリーズコーヒー", "cafe", ["タリーズコーヒー"], r"^タリーズ", "tullys.co.jp", 2),
+    _c("tullys", "タリーズコーヒー", "cafe", ["タリーズコーヒー", "Tully's Coffee", "Tully's"],
+       r"^(タリーズ|tully['’]?s)", "tullys.co.jp", 2),
     _c("hoshino_coffee", "星乃珈琲店", "cafe", ["星乃珈琲店"], r"^星乃珈琲", None, 3),
 
     # --- ドラッグストア ---
-    _c("sugi", "スギ薬局", "drug", ["スギ薬局"], r"^スギ薬局", "sugi-net.jp", 1),
+    _c("sugi", "スギ薬局", "drug", ["スギ薬局"], r"^(スギ薬局|スギドラッグ|ドラッグスギ)", "sugi-net.jp", 1),
     _c("drug_yutaka", "ドラッグユタカ", "drug", ["ドラッグユタカ"], r"^ドラッグユタカ", None, 1),
     _c("kirindo", "キリン堂", "drug", ["キリン堂"], r"^キリン堂", "kirindo.co.jp", 1),
     _c("cocokara", "ココカラファイン", "drug", ["ココカラファイン"], r"^ココカラファイン", None, 2),
@@ -245,6 +246,9 @@ DEFUNCT: list[Defunct] = [
     Defunct(("Mobil", "モービル"), r"^(mobil|モービル)", "eneos", "ENEOSブランドへ統一済み"),
     Defunct(("ゼネラル", "General"), r"^ゼネラル石油", "eneos", "ENEOSブランドへ統一済み"),
     Defunct(("JOMO", "ジョモ"), r"^(jomo|ジョモ)", "eneos", "2010年代前半にENEOSへ統一"),
+    Defunct(("三菱東京UFJ銀行",), r"^三菱東京ufj銀行", "mufg", "2018年に三菱UFJ銀行へ改称"),
+    Defunct(("ジャスコ", "JUSCO"), r"^(ジャスコ|jusco)", "aeon", "2011年にイオンへ改称"),
+    Defunct(("サティ", "マイカルサティ"), r"^(マイカル)?サティ(?![ァ-ヶー])", "aeon", "2011年にイオンへ改称"),
     # 以下は看板替えが完了しているか要確認。完了していなければ chain の idemitsu で照合するだけにする
     Defunct(("Shell", "シェル", "昭和シェル", "昭和シェル石油"), r"^(昭和シェル|シェル(石油)?\s|shell\b)", "idemitsu",
             "出光と統合し apollostation へ順次転換（完了時期は要確認）"),
@@ -259,18 +263,45 @@ def _norm(s: str | None) -> str:
     return unicodedata.normalize("NFKC", s or "").strip().lower()
 
 
+# OSM の表記ゆれを吸収した形（_loose）で消す文字と、並字にする小書きかな。
+# 'choco ZAP'・'リカー マウンテン'（空白）、'セブン−イレブン'（NFKC で ASCII にならないダッシュ）、
+# 'ウェルシア'（小書きのェ。公式は 'ウエルシア'）を、_norm の形の name_re・aliases に当てるため。
+_LOOSE_DROP = dict.fromkeys(map(ord, " \t\u3000-\u2010\u2011\u2012\u2013\u2014\u2015\u2212"))
+_LOOSE_SMALL = str.maketrans("ァィゥェォ", "アイウエオ")
+
+
+def _loose(s: str | None) -> str:
+    return _norm(s).translate(_LOOSE_DROP).translate(_LOOSE_SMALL)
+
+
+def _forms(s: str | None) -> list[str]:
+    """照合に使う形（_norm と _loose。同じなら1つ）。空なら []。"""
+    n = _norm(s)
+    if not n:
+        return []
+    lo = _loose(s)
+    return [n] if lo == n else [n, lo]
+
+
 _CHAIN_BY_BRAND = {_norm(a): c for c in CHAINS for a in c.aliases}
+_CHAIN_BY_BRAND.update({_loose(a): c for c in CHAINS for a in c.aliases if _loose(a) not in _CHAIN_BY_BRAND})
 _CHAIN_BY_NAME = [(re.compile(c.name_re), c) for c in CHAINS if c.name_re]
 _DEFUNCT_BY_BRAND = {_norm(a): d for d in DEFUNCT for a in d.aliases}
+_DEFUNCT_BY_BRAND.update({_loose(a): d for d in DEFUNCT for a in d.aliases
+                          if _loose(a) not in _DEFUNCT_BY_BRAND})
 _DEFUNCT_BY_NAME = [(re.compile(d.name_re), d) for d in DEFUNCT if d.name_re]
 
 
+def _by_brand(table: dict, brand: str | None):
+    return next((table[f] for f in _forms(brand) if f in table), None)
+
+
 def match_defunct(name: str | None, brand: str | None) -> Defunct | None:
-    d = _DEFUNCT_BY_BRAND.get(_norm(brand))
+    d = _by_brand(_DEFUNCT_BY_BRAND, brand)
     if d:
         return d
-    n = _norm(name)
-    return next((d for rx, d in _DEFUNCT_BY_NAME if rx.search(n)), None) if n else None
+    forms = _forms(name)
+    return next((d for rx, d in _DEFUNCT_BY_NAME if any(rx.search(f) for f in forms)), None)
 
 
 # 店に付属する設備（専用駐車場・店内のポスト・トイレなど）。名前にチェーン名が入っていても
@@ -286,14 +317,14 @@ def match_chain(name: str | None, brand: str | None, subcategory: str | None = N
                 ) -> Chain | None:
     """brand の完全一致を優先し、無ければ名前の正規表現で探す。
     subcategory を渡すと、付属設備（ANCILLARY_SUBS）は名前一致の対象から外す。"""
-    c = _CHAIN_BY_BRAND.get(_norm(brand))
+    c = _by_brand(_CHAIN_BY_BRAND, brand)
     if c:
         return c
-    n = _norm(name)
-    if not n:
+    forms = _forms(name)
+    if not forms:
         return None
     for rx, c in _CHAIN_BY_NAME:
-        if rx.search(n):
+        if any(rx.search(f) for f in forms):
             if subcategory in ANCILLARY_SUBS and c.kind not in _ANCILLARY_OK_KINDS:
                 return None
             return c
@@ -326,6 +357,9 @@ def _self_check() -> None:
     aliases = [a for e in [*CHAINS, *DEFUNCT] for a in {_norm(x) for x in e.aliases}]
     dup = {a for a in aliases if aliases.count(a) > 1}
     assert not dup, f"alias の重複: {dup}"
+    loose = [a for e in [*CHAINS, *DEFUNCT] for a in {_loose(x) for x in e.aliases}]
+    dup = {a for a in loose if loose.count(a) > 1}
+    assert not dup, f"alias の重複（空白・小書きかなを揃えた形）: {dup}"
     for d in DEFUNCT:
         assert d.successor is None or d.successor in keys, f"successor が CHAINS に無い: {d.successor}"
     for (cat, sub) in UNDECIDED:

@@ -30,6 +30,7 @@ category（大分類）:
                  Wikidata（--wikidata）から。アプリは中国語非対応なので、出荷する DB には入れない
                  v4 の末尾に足した列なので、無い DB も v4 として読める
     英語名・中国語名は翻訳表（scripts/place_names_i18n.tsv）の値を OSM より優先する。
+    それでも空の名前は、語句の翻訳表（scripts/place_terms_i18n.tsv、place_terms.py）で組み立てられれば入れる。
     places_fts（--fts 指定時のみ）: search の trigram 全文索引（contentless, rowid = places.id）
     空文字列は NULL で格納する。
 
@@ -79,6 +80,7 @@ from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # --atp で atp_places を読むため
 import city_config  # noqa: E402
+from geo import planar_m  # noqa: E402
 
 city_config.pre_parse_city()
 CITY = city_config.load_city()
@@ -95,6 +97,11 @@ COORD_SCALE = 1_000_000
 ATTRS_KEYS = [
     "religion", "denomination", "cuisine", "wheelchair", "access", "fee",
     "indoor", "level", "takeaway", "drive_through", "capacity", "sport",
+    # 公式のトイレ（official_toilets.py）の設備・開放時間の元の文・出どころ
+    "changing_table", "ostomate", "toilets:position", "opening_hours:note", "source",
+    # 営業時間の出どころ（official_medical.py の mhlw = 医療情報ネット、official_temples.py の
+    # temple_site = 寺社の公式サイト）と、時間を読んだページ（寺社の公式サイト。マスターにだけ残る）
+    "opening_hours:source", "opening_hours:url",
 ]
 OSM_TYPE_CODE = {"node": 0, "way": 1, "relation": 2}
 
@@ -252,9 +259,6 @@ BUILDING_RULES: dict[str, Rule] = {
 
 GTFS_DUP_M = 300.0                      # 同じ名前の GTFS の停留所・駅がこの距離以内なら重複とみなす
 GTFS_DUP_SUBS = {"station", "bus_station"}
-# 都市の設定の各フィード（それぞれ最新を使う）
-# 時刻表に入れたフィードだけ（取得しただけの任意フィードの停留所は地名DBから除かない）
-GTFS_GLOBS = [f"data/{f['dir_prefix']}-*" for f in city_config.shipped_feeds(CITY)]
 # GTFS の鉄道駅と重複する OSM の駅の operator（都市の設定 rail_operators）
 SUBWAY_OPERATORS = tuple(o.lower() for o in CITY.get("rail_operators") or [])
 
@@ -268,12 +272,8 @@ def _stop_key(name: str) -> str:
 
 
 def default_gtfs() -> list[str]:
-    out = []
-    for pat in GTFS_GLOBS:
-        dirs = sorted(d for d in glob.glob(pat) if os.path.isdir(d))
-        if dirs:
-            out.append(dirs[-1])
-    return out
+    """時刻表に入れたフィードの最新フォルダ（取得しただけの任意フィードの停留所は地名DBから除かない）。"""
+    return city_config.latest_feed_dirs(CITY)
 
 
 def load_gtfs_stops(paths: list[str]) -> dict[str, list[tuple[float, float]]]:
@@ -549,6 +549,15 @@ def normalize_key(text: str) -> str:
 # 収集
 # ============================================================
 
+def _records(df):
+    """df.to_dict("records") と同じ行の dict（値は Python の型）を 1 行ずつ作る。
+    列ごとに tolist() してから組むので、値を 1 つずつ変換する to_dict より数倍速い。"""
+    cols = list(df.columns)
+    values = [df.iloc[:, i].tolist() for i in range(len(cols))]
+    for vals in zip(*values):
+        yield dict(zip(cols, vals))
+
+
 def row_to_tags(row: dict) -> dict[str, str]:
     """pyrosm の1行 → OSMタグ辞書（文字列だけ）。'tags' 列（残りのタグ）も取り込む。"""
     tags = {k: v for k, v in row.items()
@@ -585,7 +594,7 @@ def _extent_m(geom) -> float:
 def collect(pbf: str, bbox, include_bus_stops: bool, exclude_sub: set[str],
             drop_unnamed: bool, gtfs: dict | None = None) -> tuple[list[dict], dict]:
     from pyrosm import OSM  # 書き出し・検証だけなら pyrosm 不要
-    osm = OSM(pbf, bounding_box=list(bbox))
+    osm = OSM(pbf, bounding_box=list(bbox), workers="auto")  # pbf のデコードを並列にする
     custom_filter = build_filter(include_bus_stops)
     df = osm.get_data_by_custom_criteria(
         custom_filter=custom_filter,
@@ -605,7 +614,7 @@ def collect(pbf: str, bbox, include_bus_stops: bool, exclude_sub: set[str],
     lo0, la0, lo1, la1 = bbox
     seen_ids: set[tuple[str, int]] = set()
 
-    for row in df.to_dict("records"):
+    for row in _records(df):
         stats["rows"] += 1
         try:
             tags = row_to_tags(row)
@@ -675,9 +684,7 @@ def collect(pbf: str, bbox, include_bus_stops: bool, exclude_sub: set[str],
 # ============================================================
 
 def _dist_m(a: dict, b: dict) -> float:
-    dy = (a["lat"] - b["lat"]) * 111320.0
-    dx = (a["lon"] - b["lon"]) * 111320.0 * math.cos(math.radians((a["lat"] + b["lat"]) / 2))
-    return math.hypot(dx, dy)
+    return planar_m(a["lat"], a["lon"], b["lat"], b["lon"])
 
 
 def _merge(keep: dict, other: dict) -> None:
@@ -967,7 +974,10 @@ def build(pbf: str, out: str, bbox, include_bus_stops: bool,
           cell_m: float = GRID_CELL_M, atp: dict | None = None,
           gtfs_paths: list[str] | None = None,
           exclude_chains: set[str] | None = None,
-          wikidata: dict | None = None, zh: bool = False) -> list[dict]:
+          wikidata: dict | None = None, zh: bool = False,
+          toilets: dict | None = None, mhlw_dir: str | None = None,
+          temples_dir: str | None = None, facilities: dict | None = None,
+          medical_report: str | None = None) -> list[dict]:
     gtfs = None
     if gtfs_paths:
         gtfs = load_gtfs_stops(gtfs_paths)
@@ -1001,6 +1011,76 @@ def build(pbf: str, out: str, bbox, include_bus_stops: bool,
         merged_records, summary = atp_places.merge(merged_records, bbox, classify_atp, **atp)
         atp_places.print_summary(summary)
         print(f"after ATP   : {len(merged_records)}")
+    # トイレ: OSM の使えないトイレを除き、公式のトイレを優先する（official_toilets.py）
+    import official_toilets
+    merged_records, ts = official_toilets.drop_nonpublic(merged_records)
+    print(f"トイレ      : 使えない OSM のトイレ {ts['access'] + ts['staff']}件を除外"
+          f"（access=customers/private/no {ts['access']} / 職員用など {ts['staff']}）")
+    if toilets:
+        official, skipped = official_toilets.load(toilets["path"], bbox, toilets["dataset"], toilets["operator"])
+        merged_records, ms = official_toilets.merge(merged_records, official)
+        print(f"公式のトイレ: {ms['official']}件（{toilets['path']}。範囲外・座標なし {skipped}）。"
+              f"{official_toilets.MATCH_M:.0f} m 以内の OSM のトイレ {ms['replaced_osm']}件を置き換え、"
+              f"OSM に無かったもの {ms['new']}件")
+    else:
+        print("公式のトイレ: なし（OSM のトイレだけ）")
+    # 薬局・病院・診療所: 医療情報ネットの営業時間・診療時間（official_medical.py）
+    if mhlw_dir:
+        import official_medical
+        facs = official_medical.load_all(mhlw_dir, bbox)
+        merged_records, ms = official_medical.merge(merged_records, facs)
+        print(f"医療情報ネット: {mhlw_dir}")
+        near_same = ms.pop("_near_same", [])
+        unmatched = ms.pop("_unmatched_osm", [])
+        for kind, v in ms.items():
+            print(f"  {kind:<9}: {v['total']}件 / 照合 {v['matched']}（時間を入れた {v['hours']}、"
+                  f"チェーン公式の営業時間のまま {v['kept_official']}、福祉施設から分類を直した {v['recategorized']}）"
+                  f" / 追加 {v['added']}")
+        if near_same:
+            print(f"  足した施設の 50 m 以内に同じ名前の行: {len(near_same)}件（例: "
+                  + "、".join(f"{n}[{i}] ⇔ {sub}（{m} と照合済み）" for n, i, sub, m in near_same[:12]) + "）")
+        if unmatched:
+            from collections import Counter
+            drop = [u for u in unmatched if u["decision"] == "drop"]
+            keep = Counter(u["reason"] for u in unmatched if u["decision"] == "keep")
+            print(f"  照合できなかった OSM の医療施設 {len(unmatched)}件: 名前が医療機関・薬局（医療情報ネットに無い）"
+                  f" {len(drop)}件 / 残す種類 " + "、".join(f"{k} {v}" for k, v in keep.most_common()))
+            if medical_report:
+                import csv as _csv
+                with open(medical_report, "w", encoding="utf-8-sig", newline="") as f:
+                    w = _csv.writer(f, delimiter="\t")
+                    w.writerow(["decision", "reason", "sub", "name", "nearest_mhlw", "dist_m", "osm"])
+                    for u in sorted(unmatched, key=lambda u: (u["decision"], u["reason"], u["sub"], u["name"])):
+                        w.writerow([u["decision"], u["reason"], u["sub"], u["name"], u["nearest"],
+                                    "" if u["dist_m"] is None else u["dist_m"], u["url"]])
+                print(f"  一覧: {medical_report}")
+    else:
+        print("医療情報ネット: なし（python scripts/opendata_mhlw.py で取得）")
+    # 寺・神社: 各寺社の公式サイトの拝観時間・参拝時間（temple_spider.py → official_temples.py）
+    if temples_dir:
+        import official_temples
+        ts = official_temples.merge(merged_records, official_temples.load(temples_dir))
+        unmatched = ts.pop("_unmatched")
+        print(f"寺社の公式サイト: {temples_dir}")
+        print(f"  {ts['total']}件 / 照合 osm {ts['by_osm']}・名前 {ts['by_name']}（時間 {ts['hours']}、"
+              f"季節で変わる時間の補足文 {ts['note']}、公式データのまま {ts['kept_official']}）"
+              f" / 照合できなかった {ts['unmatched']}"
+              + (f"（例: {'、'.join(unmatched[:10])}）" if unmatched else ""))
+    else:
+        print("寺社の公式サイト: なし（python scripts/temple_spider.py で取得）")
+    # 図書館・文化施設・区役所など: 自治体の施設情報一覧の開館時間（official_facilities.py）
+    if facilities:
+        import official_facilities
+        facs, skipped = official_facilities.load(facilities["path"], bbox, facilities["dataset"])
+        merged_records, fs = official_facilities.merge(merged_records, facs)
+        print(f"自治体の施設情報: {fs['total']}件（{facilities['path']}。範囲外・座標なし {skipped}）/ "
+              f"開館時間を直せた {fs['with_hours']}・文だけ {fs['with_note'] - fs['with_hours']} / "
+              f"照合 {fs['matched']}（時間を入れた {fs['hours']}、公式の時間のまま {fs['kept_official']}）/ "
+              f"追加 {fs['added']}・足さない {fs['skipped']}・近くに同じ名前の行 {fs['same_name']}")
+        if fs["examples"]:
+            print("  追加の例: " + "、".join(fs["examples"]))
+    else:
+        print("自治体の施設情報: なし（python scripts/opendata_kyoto_city.py facilities で取得）")
     if wikidata is not None:
         import wikidata_names
         ws = wikidata_names.apply(merged_records, bbox, zh=zh, **wikidata)
@@ -1013,6 +1093,21 @@ def build(pbf: str, out: str, bbox, include_bus_stops: bool,
         print(f"翻訳表      : {hit}件に適用（{os.path.basename(I18N_NAMES_PATH)} {len(i18n)}名）")
         if unused:
             print("翻訳表の未使用: " + " ".join(unused))
+    import place_terms
+    # GTFS の停留所名の公式の英語・中国語も固有名として使う（表には写さない。place_terms.py の説明）
+    terms = place_terms.Terms(gtfs_dirs=gtfs_paths)
+    if zh and place_terms.to_simplified("京") is None:
+        print("警告: OpenCC が無いので、中国語名を字の変換で作れません（pip install opencc）", file=sys.stderr)
+    if len(terms):
+        ts = place_terms.apply(merged_records, terms, zh=zh)
+        print(f"語句の翻訳  : 英語名の空欄 {ts['target']}件のうち {ts['en']}件を組み立て"
+              + (f" / 中国語名 +{ts['zh']}（うち OpenCC の字の変換 {ts['zh_cc']}）" if zh else "")
+              + f"（{os.path.basename(place_terms.TERMS_PATH)} {len(terms) - terms.gtfs_names}語"
+              + f" + GTFS の停留所名 {terms.gtfs_names}）")
+        if ts["examples"]:
+            print("語句の翻訳の例: " + " / ".join(ts["examples"]))
+        if ts["zh_examples"]:
+            print("字の変換の例: " + " / ".join(ts["zh_examples"]))
     write_db(out, merged_records, bbox, fts=fts, cell_m=cell_m, zh=zh)
 
     cat = Counter(r["category"] for r in merged_records)
@@ -1029,6 +1124,58 @@ def build(pbf: str, out: str, bbox, include_bus_stops: bool,
           f"(全 {len(merged_records)})")
     print(f"wrote {out} ({os.path.getsize(out) / 1024:.0f} KB)")
     return merged_records
+
+
+def mhlw_source(path: str | None) -> str | None:
+    """医療情報ネットの取得フォルダ。path が無ければ取得済みの最新、それも無ければ None。"""
+    if path:
+        return path
+    import official_medical
+    return official_medical.latest_dir()
+
+
+def city_facilities_source(path: str | None) -> dict | None:
+    """自治体の施設情報一覧の CSV と、その出どころ。都市の設定の opendata_portal の datasets.facilities を見る。
+    path が無ければ取得済みの最新を使い、それも無ければ None。"""
+    import opendata_http
+    conf = CITY.get("opendata_portal") or {}
+    spec = (conf.get("datasets") or {}).get("facilities")
+    if not spec:
+        return None
+    if not path:
+        latest = opendata_http.latest_dir(os.path.join(opendata_http.DEFAULT_ROOT, conf["key"], "facilities"))
+        path = latest and os.path.join(latest, "facilities.csv")
+    if not path or not os.path.exists(path):
+        print("注意: 施設情報一覧の CSV がありません（python scripts/opendata_kyoto_city.py facilities で取得）",
+              file=sys.stderr)
+        return None
+    return dict(path=path, dataset=f"{conf['key']}/{spec['id']}")
+
+
+def temples_source(path: str | None) -> str | None:
+    """寺社の公式サイトの取得フォルダ。path が無ければ取得済みの最新、それも無ければ None。"""
+    if path:
+        return path
+    import official_temples
+    return official_temples.latest_dir()
+
+
+def official_toilets_source(path: str | None) -> dict | None:
+    """公式のトイレの CSV と、その出どころ（データセット・管理者）。都市の設定の opendata_portal の
+    datasets.toilets を見る。path が無ければ取得済みの最新を使い、それも無ければ None。"""
+    import opendata_http
+    conf = CITY.get("opendata_portal") or {}
+    spec = (conf.get("datasets") or {}).get("toilets")
+    if not spec:
+        return None
+    if not path:
+        latest = opendata_http.latest_dir(os.path.join(opendata_http.DEFAULT_ROOT, conf["key"], "toilets"))
+        path = latest and os.path.join(latest, "toilets.csv")
+    if not path or not os.path.exists(path):
+        print("注意: 公式のトイレの CSV がありません（python scripts/opendata_kyoto_city.py toilets で取得）",
+              file=sys.stderr)
+        return None
+    return dict(path=path, dataset=f"{conf['key']}/{spec['id']}", operator=spec.get("operator", ""))
 
 
 def main() -> int:
@@ -1060,8 +1207,8 @@ def main() -> int:
                     help="入れないチェーン（place_scope.CHAINS の key。既定: "
                          + " ".join(sorted(DEFAULT_EXCLUDE_CHAINS)) + "）")
     ap.add_argument("--gtfs", nargs="*", metavar="DIR",
-                    help="重複を除く GTFS（フォルダか stops.txt）。既定: 都市の設定の各フィードの最新 "
-                         f"（{', '.join(GTFS_GLOBS)}）。--gtfs だけ書くと重複を除かない")
+                    help="重複を除く GTFS（フォルダか stops.txt）。既定: 時刻表に入れた "
+                         "各フィードの最新フォルダ（data/<dir_prefix>-YYYYMMDD）。--gtfs だけ書くと重複を除かない")
     ap.add_argument("--atp", action="store_true",
                     help="AllThePlaces で取れるチェーン店を、OSM ではなく ATP の公式店舗データにする")
     ap.add_argument("--atp-run", default="latest", help="ATP の実行ID（既定: 最新）")
@@ -1078,6 +1225,25 @@ def main() -> int:
                     help="Wikidata を取りに行かずキャッシュだけ使う")
     ap.add_argument("--zh", action="store_true",
                     help="中国語名の列 name_zh を作り、検索用文字列にも入れる（既定は入れない。アプリは中国語非対応）")
+    ap.add_argument("--official-toilets", metavar="CSV",
+                    help="公式のトイレの一覧（opendata_kyoto_city.py の toilets.csv）。既定: "
+                         "data/master/opendata/<都市の opendata_portal の key>/toilets/ の最新の日付のもの"
+                         "（無ければ OSM のトイレだけ）")
+    ap.add_argument("--no-official-toilets", action="store_true", help="公式のトイレを使わない")
+    ap.add_argument("--mhlw", metavar="DIR",
+                    help="医療情報ネットの取得フォルダ（opendata_mhlw.py の出力）。既定: "
+                         "data/master/opendata/mhlw/ の最新の時点（無ければ使わない）")
+    ap.add_argument("--no-mhlw", action="store_true", help="医療情報ネットを使わない")
+    ap.add_argument("--medical-report", metavar="TSV",
+                    help="医療情報ネットと照合できなかった OSM の医療施設の一覧（消す候補・残す種類）を書き出す")
+    ap.add_argument("--temples", metavar="DIR",
+                    help="寺社の公式サイトの取得フォルダ（temple_spider.py の出力）。既定: "
+                         "data/master/temples/ の最新の日付（無ければ使わない）")
+    ap.add_argument("--no-temples", action="store_true", help="寺社の公式サイトの拝観時間を使わない")
+    ap.add_argument("--city-facilities", metavar="CSV",
+                    help="自治体の施設情報一覧（opendata_kyoto_city.py の facilities.csv）。既定: "
+                         "data/master/opendata/<都市の opendata_portal の key>/facilities/ の最新の日付のもの")
+    ap.add_argument("--no-city-facilities", action="store_true", help="自治体の施設情報一覧を使わない")
     ap.add_argument("--check", nargs="*", default=[], metavar="WORD", help="生成後に名前で引いてみる語")
     ap.add_argument("--near", type=float, nargs=2, metavar=("LAT", "LON"),
                     help="生成後にグリッド(rowid範囲)で周辺検索を試す座標")
@@ -1095,7 +1261,12 @@ def main() -> int:
                     set(args.exclude_sub), args.drop_unnamed, args.fts, args.cell_m, atp,
                     default_gtfs() if args.gtfs is None else args.gtfs, set(args.exclude_chain),
                     dict(cache_dir=args.wikidata_cache, offline=args.wikidata_offline)
-                    if args.wikidata else None, args.zh)
+                    if args.wikidata else None, args.zh,
+                    None if args.no_official_toilets else official_toilets_source(args.official_toilets),
+                    None if args.no_mhlw else mhlw_source(args.mhlw),
+                    None if args.no_temples else temples_source(args.temples),
+                    None if args.no_city_facilities else city_facilities_source(args.city_facilities),
+                    args.medical_report)
     if not records:
         print("警告: 1件も採用されませんでした。bbox と入力ファイルを確認してください。", file=sys.stderr)
         return 2

@@ -54,6 +54,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import city_config  # noqa: E402
 import walk_format  # noqa: E402
+from geo import METERS_PER_DEG  # noqa: E402  Dart 側 (walk_graph.dart) と同じ
 
 city_config.pre_parse_city()
 CITY = city_config.load_city()
@@ -61,7 +62,6 @@ URL = CITY["osm_pbf_url"]
 PBF = "./" + CITY["osm_pbf"]
 OUT = "./" + city_config.asset("walk_graph", CITY)
 DEFAULT_BBOX = tuple(CITY["walk_bbox_fallback"])
-METERS_PER_DEG = 111320.0   # Dart 側 (walk_graph.dart) と同じ
 SCALE = 1_000_000
 MAGIC = b"KWG1"
 VERSION = 1
@@ -409,7 +409,7 @@ def main() -> int:
     print(f"bbox = {tuple(round(x, 5) for x in bbox)}")
 
     from pyrosm import OSM
-    osm = OSM(args.pbf, bounding_box=list(bbox))
+    osm = OSM(args.pbf, bounding_box=list(bbox), workers="auto")  # pbf のデコードを並列にする
     nodes_gdf, edges_gdf = osm.get_network(network_type="walking", nodes=True)
     data = build_graph(nodes_gdf["id"].to_numpy(), nodes_gdf["lon"].to_numpy(),
                        nodes_gdf["lat"].to_numpy(), edges_gdf["u"].to_numpy(),

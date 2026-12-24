@@ -1,0 +1,1667 @@
+# 地名・施設種別の語句の翻訳表（日→英・中〔簡体字〕）。英語名・中国語名のない施設に機械的に名前を当てるための部品。
+# 施設名の完全一致の翻訳表 place_names_i18n.tsv とは別のファイル（そちらが優先。この表は名前の部品として組み立てに使う）。
+# 中国語はアプリが非対応のため、使う場合も place_names_i18n.tsv と同じく --zh のときだけにする想定。
+#
+# 列（タブ区切り）: kind <TAB> ja <TAB> subcategory <TAB> en <TAB> zh
+#   kind:
+#     name   固有名（地名・通り名・川・地域・鉄道会社・チェーンなど）。en / zh はそのまま置き換える語。
+#            zh が空の語を含む名前は英語名だけ入れる（中国語名は空のまま）。
+#     suffix 名前の末尾につく種別語（〜寺・〜駅・〜公園…）。en / zh は {} に残りの部分（本体）の訳を入れる型。
+#     prefix 名前の先頭につく語（京都市立〜・旧〜・ホテル〜…）。型は suffix と同じ。
+#   subcategory: その分類（osm_sqlite.py の小分類。カンマ区切りで複数可）の施設だけに当てる。空なら分類を問わない。
+#                同じ語を分類ごとに訳し分けるときは、分類つきの行を分類なしの行より優先する。
+#   ja は NFKC 正規化して比べる。
+#
+# 当て方（place_terms.py。osm_sqlite.py が place_names_i18n.tsv の後に呼び、英語名〔--zh なら中国語名も〕が空の施設だけに入れる）:
+#   1. 名前全体が name に当たればそれ。ただし寺社の分類で末尾が寺・院・堂・宮・庵・社なら訳さない（地名の Nanzenji と寺の Nanzen-ji Temple は表記が違う）。
+#   2. 末尾の suffix・先頭の prefix を長い順に試し、残りを 3 で訳す。subcategory つきの行は名前全体の一番外側でだけ使う。
+#      「{}-ji Temple」「{}-dori」のように本体に直接つく型は、本体が name と数字だけのときに限る（神宮 + 寺、ECO + 通 を避ける）。
+#   3. 残りは「訳せる部分」の並びとして、部分の数が最少になるように区切る。部分 = name・英数字・suffix/prefix つきの語
+#      （京都銀行 四条支店 → (京都 + 銀行) + 四条 + 支店）・「{} 語」の形の suffix 単独（京都府立 + 大学）・
+#      ひらがなだけの一続き（5字まで。他の字に続くときは助詞「の」で始まる・終わるものを除く）。
+#      en は空白区切り、zh は詰めて並べる。空白は区切りとして読み捨てる。末尾の（…）は中と外を別々に訳して「A (B)」にする。
+#   4. どこかが訳せなければその施設は訳さない（漢字の読みや字の変換を推測はしない）。名前全体がひらがな・英字だけのときも訳さない。
+#      種別が二重になった訳（… Shrine Shrine Office）と、名前に英字で書いてある語を繰り返す訳（英日併記の名前）は捨てる。
+#   zh が空の語（チェーン名など）やひらがなの部分を含む名前は、英語名だけ入れる。
+#   試すとき: python scripts/place_terms.py 四条河原町 京都銀行四条支店:bank
+#   一字だけの語（東・西・上・下・新・大など）は誤分割が増えるので name に入れていない。読みが揺れる語（〜町 machi/cho など）も入れていない。
+#
+# 表記の方針:
+#   英語: 長音記号なしのヘボン式（Shijo, Gojo, Ohara）。地名は駅名・市バス停留所の英語表記に合わせる（Karasuma, Tambaguchi, Emmachi）。
+#         寺社は place_names_i18n.tsv と同じく「〜-ji Temple」「〜 Shrine」。通りは「Shijo-dori」。
+#   中国語: 簡体字。日本固有の字（辻・椥・畑など）はそのまま、「ヶ」は省き「ノ」は「之」にする（市バス・地下鉄の公式の中国語表記に合わせる: 宝ヶ池 → 宝池、山ノ内 → 山之内）。施設種別は中国本土の一般的な言い方（病院→医院、薬局→药店、交番→派出所）。
+#
+# ============================================================
+# name: 行政区・周辺市町
+# ============================================================
+name	京都		Kyoto	京都
+name	京都市		Kyoto City	京都市
+name	京都府		Kyoto Prefecture	京都府
+name	北区		Kita Ward	北区
+name	上京区		Kamigyo Ward	上京区
+name	左京区		Sakyo Ward	左京区
+name	中京区		Nakagyo Ward	中京区
+name	東山区		Higashiyama Ward	东山区
+name	下京区		Shimogyo Ward	下京区
+name	南区		Minami Ward	南区
+name	右京区		Ukyo Ward	右京区
+name	伏見区		Fushimi Ward	伏见区
+name	山科区		Yamashina Ward	山科区
+name	西京区		Nishikyo Ward	西京区
+name	宇治		Uji	宇治
+name	宇治市		Uji City	宇治市
+name	向日		Muko	向日
+name	向日市		Muko City	向日市
+name	長岡京		Nagaokakyo	长冈京
+name	長岡京市		Nagaokakyo City	长冈京市
+name	亀岡		Kameoka	龟冈
+name	亀岡市		Kameoka City	龟冈市
+name	八幡		Yawata	八幡
+name	八幡市		Yawata City	八幡市
+name	城陽		Joyo	城阳
+name	城陽市		Joyo City	城阳市
+name	京田辺		Kyotanabe	京田边
+name	京田辺市		Kyotanabe City	京田边市
+name	木津川		Kizugawa	木津川
+name	大山崎		Oyamazaki	大山崎
+name	大津		Otsu	大津
+name	大津市		Otsu City	大津市
+name	滋賀		Shiga	滋贺
+name	大阪		Osaka	大阪
+name	奈良		Nara	奈良
+name	山城		Yamashiro	山城
+name	洛中		Rakuchu	洛中
+name	洛北		Rakuhoku	洛北
+name	洛南		Rakunan	洛南
+name	洛東		Rakuto	洛东
+name	洛西		Rakusai	洛西
+name	京北		Keihoku	京北
+#
+# ============================================================
+# name: 通り名（東西）北から
+# ============================================================
+name	北山		Kitayama	北山
+name	北大路		Kitaoji	北大路
+name	鞍馬口		Kuramaguchi	鞍马口
+name	寺之内		Teranouchi	寺之内
+name	上立売		Kamidachiuri	上立卖
+name	今出川		Imadegawa	今出川
+name	元誓願寺		Motoseiganji	元誓愿寺
+name	一条		Ichijo	一条
+name	中立売		Nakadachiuri	中立卖
+name	下長者町		Shimochojamachi	下长者町
+name	出水		Demizu	出水
+name	下立売		Shimodachiuri	下立卖
+name	椹木町		Sawaragicho	椹木町
+name	丸太町		Marutamachi	丸太町
+name	竹屋町		Takeyamachi	竹屋町
+name	夷川		Ebisugawa	夷川
+name	二条		Nijo	二条
+name	押小路		Oshikoji	押小路
+name	御池		Oike	御池
+name	姉小路		Anekoji	姉小路
+name	三条		Sanjo	三条
+name	六角		Rokkaku	六角
+name	蛸薬師		Takoyakushi	蛸药师
+name	錦小路		Nishikikoji	锦小路
+name	錦		Nishiki	锦
+name	四条		Shijo	四条
+name	綾小路		Ayanokoji	绫小路
+name	仏光寺		Bukkoji	佛光寺
+name	高辻		Takatsuji	高辻
+name	松原		Matsubara	松原
+name	万寿寺		Manjuji	万寿寺
+name	五条		Gojo	五条
+name	楊梅		Yamamomo	杨梅
+name	六条		Rokujo	六条
+name	正面		Shomen	正面
+name	七条		Shichijo	七条
+name	北小路		Kitakoji	北小路
+name	塩小路		Shiokoji	盐小路
+name	八条		Hachijo	八条
+name	九条		Kujo	九条
+name	十条		Jujo	十条
+name	東寺道		Tojimichi	东寺道
+name	針小路		Harikoji	针小路
+name	油小路		Aburanokoji	油小路
+#
+# ============================================================
+# name: 通り名（南北）東から
+# ============================================================
+name	白川		Shirakawa	白川
+name	東大路		Higashioji	东大路
+name	川端		Kawabata	川端
+name	木屋町		Kiyamachi	木屋町
+name	河原町		Kawaramachi	河原町
+name	寺町		Teramachi	寺町
+name	御幸町		Gokomachi	御幸町
+name	麩屋町		Fuyacho	麸屋町
+name	富小路		Tominokoji	富小路
+name	柳馬場		Yanaginobamba	柳马场
+name	堺町		Sakaimachi	堺町
+name	高倉		Takakura	高仓
+name	間之町		Ainomachi	间之町
+name	東洞院		Higashinotoin	东洞院
+name	車屋町		Kurumayacho	车屋町
+name	烏丸		Karasuma	乌丸
+name	両替町		Ryogaemachi	两替町
+name	室町		Muromachi	室町
+name	衣棚		Koromonotana	衣棚
+name	新町		Shinmachi	新町
+name	釜座		Kamanza	釜座
+name	西洞院		Nishinotoin	西洞院
+name	小川		Ogawa	小川
+name	醒ヶ井		Samegai	醒井
+name	堀川		Horikawa	堀川
+name	猪熊		Inokuma	猪熊
+name	黒門		Kuromon	黑门
+name	大宮		Omiya	大宫
+name	松屋町		Matsuyamachi	松屋町
+name	日暮		Higurashi	日暮
+name	智恵光院		Chiekoin	智惠光院
+name	浄福寺		Jofukuji	净福寺
+name	千本		Senbon	千本
+name	六軒町		Rokkenmachi	六轩町
+name	七本松		Shichihonmatsu	七本松
+name	御前		Onmae	御前
+name	西大路		Nishioji	西大路
+name	佐井		Sai	佐井
+name	葛野大路		Kadonooji	葛野大路
+name	天神川		Tenjingawa	天神川
+name	壬生川		Mibugawa	壬生川
+name	新京極		Shinkyogoku	新京极
+name	先斗町		Pontocho	先斗町
+name	花見小路		Hanamikoji	花见小路
+#
+# ============================================================
+# name: 地域・町（上京・中京・下京・東山・北・左京）
+# ============================================================
+name	祇園		Gion	祇园
+name	宮川町		Miyagawacho	宫川町
+name	清水		Kiyomizu	清水
+name	五条坂		Gojozaka	五条坂
+name	東山		Higashiyama	东山
+name	粟田口		Awataguchi	粟田口
+name	岡崎		Okazaki	冈崎
+name	蹴上		Keage	蹴上
+name	南禅寺		Nanzenji	南禅寺
+name	鹿ヶ谷		Shishigatani	鹿谷
+name	鹿ケ谷		Shishigatani	鹿谷
+name	永観堂		Eikando	永观堂
+name	銀閣寺		Ginkakuji	银阁寺
+name	浄土寺		Jodoji	净土寺
+name	北白川		Kitashirakawa	北白川
+name	吉田		Yoshida	吉田
+name	聖護院		Shogoin	圣护院
+name	熊野		Kumano	熊野
+name	神宮道		Jingumichi	神宫道
+name	田中		Tanaka	田中
+name	百万遍		Hyakumanben	百万遍
+name	出町柳		Demachiyanagi	出町柳
+name	出町		Demachi	出町
+name	下鴨		Shimogamo	下鸭
+name	上賀茂		Kamigamo	上贺茂
+name	高野		Takano	高野
+name	一乗寺		Ichijoji	一乘寺
+name	修学院		Shugakuin	修学院
+name	松ヶ崎		Matsugasaki	松崎
+name	松ケ崎		Matsugasaki	松崎
+name	宝ヶ池		Takaragaike	宝池
+name	宝ケ池		Takaragaike	宝池
+name	岩倉		Iwakura	岩仓
+name	八瀬		Yase	八濑
+name	大原		Ohara	大原
+name	鞍馬		Kurama	鞍马
+name	貴船		Kibune	贵船
+name	静市		Shizuichi	静市
+name	花脊		Hanase	花脊
+name	紫野		Murasakino	紫野
+name	紫竹		Shichiku	紫竹
+name	大徳寺		Daitokuji	大德寺
+name	船岡山		Funaokayama	船冈山
+name	鷹峯		Takagamine	鹰峰
+name	鷹峰		Takagamine	鹰峰
+name	西賀茂		Nishigamo	西贺茂
+name	雲ヶ畑		Kumogahata	云畑
+name	衣笠		Kinugasa	衣笠
+name	金閣寺		Kinkakuji	金阁寺
+name	等持院		Tojiin	等持院
+name	北野		Kitano	北野
+name	白梅町		Hakubaicho	白梅町
+name	西陣		Nishijin	西阵
+name	堀川今出川		Horikawa Imadegawa	堀川今出川
+name	御所		Gosho	御所
+name	御苑		Gyoen	御苑
+name	神宮丸太町		Jingu-Marutamachi	神宫丸太町
+name	二条城		Nijo-jo	二条城
+name	二条城前		Nijojo-mae	二条城前
+name	神泉苑		Shinsenen	神泉苑
+name	壬生		Mibu	壬生
+name	四条大宮		Shijo-Omiya	四条大宫
+name	朱雀		Suzaku	朱雀
+name	聚楽		Juraku	聚乐
+name	聚楽廻		Jurakumawari	聚乐回
+name	丹波口		Tambaguchi	丹波口
+name	梅小路		Umekoji	梅小路
+name	京都駅		Kyoto Station	京都站
+name	京都駅前		Kyoto Station	京都站前
+name	八条口		Hachijoguchi	八条口
+name	東寺		To-ji	东寺
+name	西寺		Sai-ji	西寺
+name	崇仁		Sujin	崇仁
+name	東九条		Higashikujo	东九条
+name	西九条		Nishikujo	西九条
+name	唐橋		Karahashi	唐桥
+name	吉祥院		Kisshoin	吉祥院
+name	上鳥羽		Kamitoba	上鸟羽
+name	久世		Kuze	久世
+name	東福寺		Tofukuji	东福寺
+name	泉涌寺		Sennyuji	泉涌寺
+name	今熊野		Imakumano	今熊野
+name	博物館三十三間堂前		Hakubutsukan Sanjusangendo-mae	博物馆三十三间堂前
+name	三十三間堂		Sanjusangendo	三十三间堂
+name	智積院		Chishakuin	智积院
+name	馬町		Umamachi	马町
+name	高台寺		Kodaiji	高台寺
+name	八坂		Yasaka	八坂
+name	円山		Maruyama	圆山
+name	知恩院		Chionin	知恩院
+name	青蓮院		Shorenin	青莲院
+name	三条京阪		Sanjo Keihan	三条京阪
+#
+# ============================================================
+# name: 地域・町（右京・西京）
+# ============================================================
+name	円町		Emmachi	圆町
+name	花園		Hanazono	花园
+name	妙心寺		Myoshinji	妙心寺
+name	御室		Omuro	御室
+name	仁和寺		Ninnaji	仁和寺
+name	龍安寺		Ryoanji	龙安寺
+name	竜安寺		Ryoanji	龙安寺
+name	宇多野		Utano	宇多野
+name	鳴滝		Narutaki	鸣泷
+name	福王子		Fukuoji	福王子
+name	高雄		Takao	高雄
+name	槇尾		Makinoo	槙尾
+name	栂尾		Toganoo	栂尾
+name	梅ヶ畑		Umegahata	梅畑
+name	梅ケ畑		Umegahata	梅畑
+name	太秦		Uzumasa	太秦
+name	常盤		Tokiwa	常盘
+name	帷子ノ辻		Katabiranotsuji	帷子之辻
+name	車折		Kurumazaki	车折
+name	有栖川		Arisugawa	有栖川
+name	嵯峨		Saga	嵯峨
+name	嵯峨野		Sagano	嵯峨野
+name	嵯峨嵐山		Saga-Arashiyama	嵯峨岚山
+name	嵐山		Arashiyama	岚山
+name	嵐峡		Rankyo	岚峡
+name	奥嵯峨		Okusaga	奥嵯峨
+name	清滝		Kiyotaki	清泷
+name	鳥居本		Toriimoto	鸟居本
+name	大覚寺		Daikakuji	大觉寺
+name	広沢		Hirosawa	广泽
+name	釈迦堂		Shakado	释迦堂
+name	天龍寺		Tenryuji	天龙寺
+name	西院		Saiin	西院
+name	西京極		Nishikyogoku	西京极
+name	梅津		Umezu	梅津
+name	山ノ内		Yamanouchi	山之内
+name	山之内		Yamanouchi	山之内
+name	周山		Shuzan	周山
+name	桂		Katsura	桂
+name	上桂		Kamikatsura	上桂
+name	桂坂		Katsurazaka	桂坂
+name	松尾		Matsuo	松尾
+name	松尾大社		Matsuo Taisha	松尾大社
+name	苔寺		Kokedera	苔寺
+name	大枝		Oeda	大枝
+name	樫原		Katagihara	樫原
+name	大原野		Oharano	大原野
+name	洛西口		Rakusaiguchi	洛西口
+name	川島		Kawashima	川岛
+name	下津林		Shimotsubayashi	下津林
+#
+# ============================================================
+# name: 地域・町（伏見・山科）
+# ============================================================
+name	伏見		Fushimi	伏见
+name	伏見稲荷		Fushimi Inari	伏见稻荷
+name	稲荷		Inari	稻荷
+name	深草		Fukakusa	深草
+name	藤森		Fujinomori	藤森
+name	墨染		Sumizome	墨染
+name	丹波橋		Tambabashi	丹波桥
+name	桃山		Momoyama	桃山
+name	伏見桃山		Fushimi-Momoyama	伏见桃山
+name	桃山御陵前		Momoyamagoryo-mae	桃山御陵前
+name	御香宮		Gokonomiya	御香宫
+name	中書島		Chushojima	中书岛
+name	竹田		Takeda	竹田
+name	下鳥羽		Shimotoba	下鸟羽
+name	鳥羽		Toba	鸟羽
+name	横大路		Yokooji	横大路
+name	納所		Noso	纳所
+name	淀		Yodo	淀
+name	向島		Mukaijima	向岛
+name	観月橋		Kangetsukyo	观月桥
+name	六地蔵		Rokujizo	六地藏
+name	醍醐		Daigo	醍醐
+name	石田		Ishida	石田
+name	日野		Hino	日野
+name	小栗栖		Ogurusu	小栗栖
+name	久我		Koga	久我
+name	羽束師		Hazukashi	羽束师
+name	山科		Yamashina	山科
+name	御陵		Misasagi	御陵
+name	東野		Higashino	东野
+name	椥辻		Nagitsuji	椥辻
+name	小野		Ono	小野
+name	勧修寺		Kajuji	劝修寺
+name	四ノ宮		Shinomiya	四之宫
+name	四宮		Shinomiya	四之宫
+name	追分		Oiwake	追分
+name	音羽		Otowa	音羽
+name	大宅		Oyake	大宅
+name	安朱		Anshu	安朱
+name	毘沙門堂		Bishamondo	毘沙门堂
+name	京阪山科		Keihan-Yamashina	京阪山科
+#
+# ============================================================
+# name: 川・山・水辺
+# ============================================================
+name	鴨川		Kamogawa	鸭川
+name	賀茂川		Kamogawa	贺茂川
+name	高野川		Takanogawa	高野川
+name	桂川		Katsuragawa	桂川
+name	宇治川		Ujigawa	宇治川
+name	保津川		Hozugawa	保津川
+name	大堰川		Oigawa	大堰川
+name	琵琶湖疏水		Lake Biwa Canal	琵琶湖疏水
+name	疏水		Sosui Canal	疏水
+name	琵琶湖		Lake Biwa	琵琶湖
+name	比叡山		Mt. Hiei	比叡山
+name	愛宕山		Mt. Atago	爱宕山
+name	大文字山		Mt. Daimonji	大文字山
+name	如意ヶ岳		Mt. Nyoigatake	如意岳
+name	如意ケ岳		Mt. Nyoigatake	如意岳
+name	稲荷山		Mt. Inari	稻荷山
+name	小倉山		Mt. Ogura	小仓山
+name	吉田山		Mt. Yoshida	吉田山
+name	将軍塚		Shogunzuka	将军冢
+name	広沢池		Hirosawa Pond	广泽池
+name	大沢池		Osawa Pond	大泽池
+name	深泥池		Mizorogaike Pond	深泥池
+#
+# ============================================================
+# name: 鉄道・バス事業者、駅の出口
+# ============================================================
+name	JR		JR	JR
+name	京阪		Keihan	京阪
+name	阪急		Hankyu	阪急
+name	近鉄		Kintetsu	近铁
+name	嵐電		Randen	岚电
+name	京福		Keifuku	京福
+name	叡電		Eiden	叡电
+name	叡山電鉄		Eizan Railway	叡山电铁
+name	叡山電車		Eizan Railway	叡山电车
+name	地下鉄		Subway	地铁
+name	京都市営地下鉄		Kyoto Municipal Subway	京都市营地铁
+name	烏丸線		Karasuma Line	乌丸线
+name	東西線		Tozai Line	东西线
+name	市バス		City Bus	市营巴士
+name	京都市バス		Kyoto City Bus	京都市营巴士
+name	京都バス		Kyoto Bus	京都巴士
+name	京阪バス		Keihan Bus	京阪巴士
+name	JRバス		JR Bus	JR巴士
+name	叡山ケーブル		Eizan Cable	叡山缆车
+name	叡山ロープウェイ		Eizan Ropeway	叡山索道
+name	北口		North Exit	北口
+name	南口		South Exit	南口
+name	東口		East Exit	东口
+name	西口		West Exit	西口
+name	中央口		Central Exit	中央口
+name	烏丸口		Karasuma Exit	乌丸口
+#
+# ============================================================
+# name: 京都市外の地名（施設DBの範囲に入る滋賀・大阪・京都府南部）・区名の略
+# ============================================================
+name	高槻		Takatsuki	高槻
+name	高槻市		Takatsuki City	高槻市
+name	茨木		Ibaraki	茨木
+name	枚方		Hirakata	枚方
+name	くずは		Kuzuha	樟叶
+name	樟葉		Kuzuha	樟叶
+name	芥川		Akutagawa	芥川
+name	阿武山		Abuyama	阿武山
+name	阿武野		Abuno	阿武野
+name	郡家		Gunge	郡家
+name	島本		Shimamoto	岛本
+name	草津		Kusatsu	草津
+name	草津市		Kusatsu City	草津市
+name	南草津		Minami-Kusatsu	南草津
+name	守山		Moriyama	守山
+name	守山市		Moriyama City	守山市
+name	栗東		Ritto	栗东
+name	栗東市		Ritto City	栗东市
+name	治田		Haruta	治田
+name	堅田		Katata	坚田
+name	唐崎		Karasaki	唐崎
+name	瀬田		Seta	濑田
+name	石山		Ishiyama	石山
+name	西大津		Nishi-Otsu	西大津
+name	大津京		Otsukyo	大津京
+name	皇子山		Ojiyama	皇子山
+name	坂本		Sakamoto	坂本
+name	雄琴		Ogoto	雄琴
+name	真野		Mano	真野
+name	南郷		Nango	南乡
+name	田上		Tanakami	田上
+name	伊香立		Ikadachi	伊香立
+name	建部		Takebe	建部
+name	膳所		Zeze	膳所
+name	日吉		Hiyoshi	日吉
+name	日吉台		Hiyoshidai	日吉台
+name	園部		Sonobe	园部
+name	南丹		Nantan	南丹
+name	乙訓		Otokuni	乙训
+name	木幡		Kowata	木幡
+name	黄檗		Obaku	黄檗
+name	槇島		Makishima	槙岛
+name	東宇治		Higashi-Uji	东宇治
+name	宇治田原		Ujitawara	宇治田原
+name	大久保		Okubo	大久保
+name	久御山		Kumiyama	久御山
+name	久津川		Kutsukawa	久津川
+name	男山		Otokoyama	男山
+name	向日町		Mukomachi	向日町
+name	西向日		Nishi-Muko	西向日
+name	東向日		Higashi-Muko	东向日
+name	小畑川		Obatagawa	小畑川
+name	大手筋		Otesuji	大手筋
+name	三栖		Mimasu	三栖
+name	竹の里		Takenosato	竹之里
+name	福西		Fukunishi	福西
+name	大将軍		Taishogun	大将军
+name	翔鸞		Shoran	翔鸾
+name	山端		Yamabana	山端
+name	柊野		Hiiragino	柊野
+name	洛陽		Rakuyo	洛阳
+name	向陽		Koyo	向阳
+name	春日		Kasuga	春日
+name	若宮		Wakamiya	若宫
+name	新宮		Shingu	新宫
+name	住吉		Sumiyoshi	住吉
+name	御霊		Goryo	御灵
+name	猿田彦		Sarutahiko	猿田彦
+name	白山		Hakusan	白山
+name	諏訪		Suwa	诹访
+name	山王		Sanno	山王
+name	出雲		Izumo	出云
+name	賀茂		Kamo	贺茂
+name	下京		Shimogyo	下京
+name	上京		Kamigyo	上京
+name	中京		Nakagyo	中京
+name	左京		Sakyo	左京
+name	右京		Ukyo	右京
+name	西京		Nishikyo	西京
+name	京都南		Kyoto Minami	京都南
+name	中央		Chuo	中央
+name	京都中央		Kyoto Chuo	京都中央
+name	滋賀中央		Shiga Chuo	滋贺中央
+#
+# ============================================================
+# name: よくある姓（◯◯医院・◯◯歯科 など。読みが一つに決まらない姓は入れない）
+# ============================================================
+name	中村		Nakamura	中村
+name	山本		Yamamoto	山本
+name	井上		Inoue	井上
+name	森本		Morimoto	森本
+name	加藤		Kato	加藤
+name	山田		Yamada	山田
+name	松井		Matsui	松井
+name	佐藤		Sato	佐藤
+name	田村		Tamura	田村
+name	中西		Nakanishi	中西
+name	伊藤		Ito	伊藤
+name	佐々木		Sasaki	佐佐木
+name	谷口		Taniguchi	谷口
+name	内田		Uchida	内田
+name	山下		Yamashita	山下
+name	太田		Ota	太田
+name	竹内		Takeuchi	竹内
+name	上田		Ueda	上田
+name	藤田		Fujita	藤田
+name	山口		Yamaguchi	山口
+name	大西		Onishi	大西
+name	橋本		Hashimoto	桥本
+name	前川		Maekawa	前川
+name	中山		Nakayama	中山
+name	原田		Harada	原田
+name	松本		Matsumoto	松本
+name	岡本		Okamoto	冈本
+name	松田		Matsuda	松田
+name	武田		Takeda	武田
+name	北村		Kitamura	北村
+name	平野		Hirano	平野
+name	前田		Maeda	前田
+name	大塚		Otsuka	大冢
+name	奥村		Okumura	奥村
+name	小林		Kobayashi	小林
+name	村上		Murakami	村上
+name	増田		Masuda	增田
+name	牧野		Makino	牧野
+name	鈴木		Suzuki	铃木
+name	高橋		Takahashi	高桥
+name	渡辺		Watanabe	渡边
+name	木村		Kimura	木村
+name	西村		Nishimura	西村
+name	藤井		Fujii	藤井
+name	岡田		Okada	冈田
+name	池田		Ikeda	池田
+name	長谷川		Hasegawa	长谷川
+name	石川		Ishikawa	石川
+name	斎藤		Saito	斋藤
+name	吉川		Yoshikawa	吉川
+name	野村		Nomura	野村
+name	安田		Yasuda	安田
+name	西田		Nishida	西田
+name	杉本		Sugimoto	杉本
+name	福田		Fukuda	福田
+name	和田		Wada	和田
+#
+# ============================================================
+# name: 金融機関・大学・チェーン（中国語名の定まらないチェーンは zh を空にし、英語名だけ入れる）
+# ============================================================
+name	京都中央信用金庫		Kyoto Chuo Shinkin Bank	京都中央信用金库
+name	京都信用金庫		Kyoto Shinkin Bank	京都信用金库
+name	京都北都信用金庫		Kyoto Hokuto Shinkin Bank	京都北都信用金库
+name	京都銀行		Bank of Kyoto	京都银行
+name	滋賀銀行		Shiga Bank	滋贺银行
+name	関西みらい銀行		Kansai Mirai Bank	关西未来银行
+name	龍谷大学		Ryukoku University	龙谷大学
+name	同志社大学		Doshisha University	同志社大学
+name	京都産業大学		Kyoto Sangyo University	京都产业大学
+name	立命館大学		Ritsumeikan University	立命馆大学
+name	京都大学		Kyoto University	京都大学
+name	京都芸術大学		Kyoto University of the Arts	京都艺术大学
+name	平安女学院大学		Heian Jogakuin University	平安女学院大学
+name	大阪医科薬科大学		Osaka Medical and Pharmaceutical University	大阪医科药科大学
+name	佛教大学		Bukkyo University	佛教大学
+name	大谷大学		Otani University	大谷大学
+name	京都女子大学		Kyoto Women's University	京都女子大学
+name	ダックス		Dax	
+name	フレスコ		Fresco	
+name	コーナン		Kohnan	
+name	ココカラファイン		Cocokara Fine	
+name	キリン堂		Kirindo	
+name	来来亭		Rairaitei	来来亭
+name	タリーズコーヒー		Tully's Coffee	
+name	松のや		Matsunoya	
+name	牛角		Gyukaku	牛角
+name	バースデイ		Birthday	
+name	コメダ珈琲		Komeda's Coffee	客美多咖啡
+name	コメダ珈琲店		Komeda's Coffee	客美多咖啡
+name	ドラッグユタカ		Drug Yutaka	
+name	阪神調剤薬局		Hanshin Pharmacy	
+name	大垣書店		Ogaki Shoten	
+name	リカーマウンテン		Liquor Mountain	
+#
+# ============================================================
+# name: 寺社の名前の部分（〜寺・〜院・〜堂・〜神社・〜宮 の前。読みの定まったものだけ）
+# ============================================================
+name	西方		Saiho	西方
+name	極楽		Gokuraku	极乐
+name	極樂		Gokuraku	极乐
+name	安養		Anyo	安养
+name	専念		Sennen	专念
+name	光林		Korin	光林
+name	観音		Kannon	观音
+name	西光		Saiko	西光
+name	西福		Saifuku	西福
+name	大光		Daiko	大光
+name	光明		Komyo	光明
+name	法泉		Hosen	法泉
+name	浄光		Joko	净光
+name	正法		Shobo	正法
+name	西教		Saikyo	西教
+name	阿弥陀		Amida	阿弥陀
+name	称名		Shomyo	称名
+name	稱名		Shomyo	称名
+name	法華		Hokke	法华
+name	泉福		Senpuku	泉福
+name	真光		Shinko	真光
+name	東光		Toko	东光
+name	長徳		Chotoku	长德
+name	西念		Sainen	西念
+name	常楽		Joraku	常乐
+name	西照		Saisho	西照
+name	無量寿		Muryoju	无量寿
+name	無量		Muryo	无量
+name	如意		Nyoi	如意
+name	妙楽		Myoraku	妙乐
+name	念佛		Nenbutsu	念佛
+name	念仏		Nenbutsu	念佛
+name	本覚		Hongaku	本觉
+name	大泉		Daisen	大泉
+name	正覚		Shogaku	正觉
+name	正覺		Shogaku	正觉
+name	宝泉		Hosen	宝泉
+name	地蔵		Jizo	地藏
+name	長福		Chofuku	长福
+name	浄徳		Jotoku	净德
+name	光徳		Kotoku	光德
+name	大蓮		Dairen	大莲
+name	萬福		Manpuku	万福
+name	万福		Manpuku	万福
+name	玉泉		Gyokusen	玉泉
+name	来迎		Raigo	来迎
+name	西蓮		Sairen	西莲
+name	常念		Jonen	常念
+name	法蔵		Hozo	法藏
+name	宝蔵		Hozo	宝藏
+name	地福		Jifuku	地福
+name	光照		Kosho	光照
+name	光源		Kogen	光源
+name	常徳		Jotoku	常德
+name	慈眼		Jigen	慈眼
+name	蓮華		Renge	莲华
+name	安楽		Anraku	安乐
+name	安樂		Anraku	安乐
+name	善光		Zenko	善光
+name	新善光		Shin-Zenko	新善光
+name	薬師		Yakushi	药师
+name	延命		Enmei	延命
+name	護国		Gokoku	护国
+name	円福		Enpuku	圆福
+name	圓福		Enpuku	圆福
+name	長安		Choan	长安
+name	一念		Ichinen	一念
+name	大通		Daitsu	大通
+name	円覚		Engaku	圆觉
+name	報恩		Hoon	报恩
+name	少林		Shorin	少林
+name	竹林		Chikurin	竹林
+name	千手		Senju	千手
+name	弥勒		Miroku	弥勒
+name	釈迦		Shaka	释迦
+name	不動		Fudo	不动
+name	庚申		Koshin	庚申
+name	行者		Gyoja	行者
+name	大日		Dainichi	大日
+name	蓮光		Renko	莲光
+name	正行		Shogyo	正行
+name	本光		Honko	本光
+name	龍泉		Ryusen	龙泉
+name	長泉		Chosen	长泉
+name	養源		Yogen	养源
+name	金蔵		Konzo	金藏
+name	九品		Kuhon	九品
+name	勝林		Shorin	胜林
+name	妙法		Myoho	妙法
+name	善福		Zenpuku	善福
+name	延寿		Enju	延寿
+name	長寿		Choju	长寿
+name	大善		Daizen	大善
+name	福寿		Fukuju	福寿
+name	真如		Shinnyo	真如
+name	浄土		Jodo	净土
+name	浄心		Joshin	净心
+name	大乗		Daijo	大乘
+name	上善		Jozen	上善
+name	厳島		Itsukushima	严岛
+name	蛭子		Ebisu	蛭子
+name	愛宕		Atago	爱宕
+name	秋葉		Akiba	秋叶
+name	三ノ宮		Sannomiya	三之宫
+name	三之宮		Sannomiya	三之宫
+name	地主		Jishu	地主
+name	早尾		Hayao	早尾
+name	樹下		Juge	树下
+name	水天		Suiten	水天
+name	妙見		Myoken	妙见
+name	七面		Shichimen	七面
+name	金比羅		Konpira	金比罗
+name	金刀比羅		Kotohira	金刀比罗
+name	天満		Tenma	天满
+name	神明		Shinmei	神明
+name	白峯		Shiramine	白峯
+name	豊国		Toyokuni	丰国
+name	建勲		Takeisao	建勋
+name	今宮		Imamiya	今宫
+name	粟田		Awata	粟田
+name	新日吉		Imahie	新日吉
+name	日向		Hyuga	日向
+#
+# ============================================================
+# name: 人物（石碑・旧跡の名前に多い）
+# ============================================================
+name	紫式部		Murasaki Shikibu	紫式部
+name	清少納言		Sei Shonagon	清少纳言
+name	小野小町		Ono no Komachi	小野小町
+name	菅原道真		Sugawara no Michizane	菅原道真
+name	空海		Kukai	空海
+name	最澄		Saicho	最澄
+name	法然		Honen	法然
+name	親鸞		Shinran	亲鸾
+name	親鸞聖人		Shinran Shonin	亲鸾圣人
+name	道元		Dogen	道元
+name	日蓮		Nichiren	日莲
+name	一休		Ikkyu	一休
+name	千利休		Sen no Rikyu	千利休
+name	松尾芭蕉		Matsuo Basho	松尾芭蕉
+name	芭蕉		Basho	芭蕉
+name	与謝蕪村		Yosa Buson	与谢芜村
+name	本阿弥光悦		Hon'ami Koetsu	本阿弥光悦
+name	尾形光琳		Ogata Korin	尾形光琳
+name	頼山陽		Rai San'yo	赖山阳
+name	平清盛		Taira no Kiyomori	平清盛
+name	源義経		Minamoto no Yoshitsune	源义经
+name	足利尊氏		Ashikaga Takauji	足利尊氏
+name	足利義満		Ashikaga Yoshimitsu	足利义满
+name	足利義政		Ashikaga Yoshimasa	足利义政
+name	織田信長		Oda Nobunaga	织田信长
+name	豊臣秀吉		Toyotomi Hideyoshi	丰臣秀吉
+name	明智光秀		Akechi Mitsuhide	明智光秀
+name	徳川家康		Tokugawa Ieyasu	德川家康
+name	坂本龍馬		Sakamoto Ryoma	坂本龙马
+name	中岡慎太郎		Nakaoka Shintaro	中冈慎太郎
+name	桂小五郎		Katsura Kogoro	桂小五郎
+name	木戸孝允		Kido Takayoshi	木户孝允
+name	西郷隆盛		Saigo Takamori	西乡隆盛
+name	大久保利通		Okubo Toshimichi	大久保利通
+name	高杉晋作		Takasugi Shinsaku	高杉晋作
+name	吉田松陰		Yoshida Shoin	吉田松阴
+name	久坂玄瑞		Kusaka Genzui	久坂玄瑞
+name	佐久間象山		Sakuma Shozan	佐久间象山
+name	大村益次郎		Omura Masujiro	大村益次郎
+name	岩倉具視		Iwakura Tomomi	岩仓具视
+name	近藤勇		Kondo Isami	近藤勇
+name	土方歳三		Hijikata Toshizo	土方岁三
+name	新選組		Shinsengumi	新选组
+name	新撰組		Shinsengumi	新撰组
+#
+# ============================================================
+# name: 地名（追加）・序数
+# ============================================================
+name	玉川		Tamagawa	玉川
+name	長岡天神		Nagaoka-Tenjin	长冈天神
+name	長岡		Nagaoka	长冈
+name	青山		Aoyama	青山
+name	広野		Hirono	广野
+name	小倉		Ogura	小仓
+name	西山		Nishiyama	西山
+name	天王山		Tennozan	天王山
+name	晴嵐		Seiran	晴岚
+name	宇治小倉		Uji-Ogura	宇治小仓
+name	西小倉		Nishi-Ogura	西小仓
+name	伊勢田		Iseda	伊势田
+name	三室戸		Mimurodo	三室户
+name	西宇治		Nishi-Uji	西宇治
+name	佐山		Sayama	佐山
+name	寺田		Terada	寺田
+name	城南		Jonan	城南
+name	浜大津		Hama-Otsu	滨大津
+name	長等		Nagara	长等
+name	近江		Omi	近江
+name	塔南		Tonan	塔南
+name	西ノ京		Nishinokyo	西之京
+name	月輪		Tsukinowa	月轮
+name	今里		Imazato	今里
+name	善峯		Yoshimine	善峰
+name	白河		Shirakawa	白河
+name	近衛		Konoe	近卫
+name	石清水		Iwashimizu	石清水
+name	止々呂美		Todoromi	止止吕美
+name	車塚		Kurumazuka	车冢
+name	殿田		Tonoda	殿田
+name	西野		Nishino	西野
+name	一燈園		Ittoen	一灯园
+name	市民		Civic	市民
+name	島原		Shimabara	岛原
+name	上七軒		Kamishichiken	上七轩
+name	宮川		Miyagawa	宫川
+name	高瀬川		Takasegawa	高濑川
+name	三十石		Sanjikkoku	三十石
+name	伏見港		Fushimi Port	伏见港
+name	巨椋		Ogura	巨椋
+name	槙島		Makishima	槙岛
+name	大山崎町		Oyamazaki Town	大山崎町
+name	久御山町		Kumiyama Town	久御山町
+name	島本町		Shimamoto Town	岛本町
+name	第一		No. 1	第一
+name	第二		No. 2	第二
+name	第三		No. 3	第三
+name	第四		No. 4	第四
+name	第五		No. 5	第五
+name	第1		No. 1	第1
+name	第2		No. 2	第2
+name	第3		No. 3	第3
+name	第4		No. 4	第4
+name	第5		No. 5	第5
+#
+# ============================================================
+# name: 姓（追加）
+# ============================================================
+name	森田		Morita	森田
+name	中川		Nakagawa	中川
+name	小松		Komatsu	小松
+name	足立		Adachi	足立
+name	本多		Honda	本多
+name	神田		Kanda	神田
+name	北川		Kitagawa	北川
+name	永田		Nagata	永田
+name	宮本		Miyamoto	宫本
+name	古川		Furukawa	古川
+name	大野		Ono	大野
+name	野崎		Nozaki	野崎
+name	藤本		Fujimoto	藤本
+name	金井		Kanai	金井
+name	安井		Yasui	安井
+name	大石		Oishi	大石
+name	平井		Hirai	平井
+name	平尾		Hirao	平尾
+name	丸山		Maruyama	丸山
+name	木下		Kinoshita	木下
+name	青木		Aoki	青木
+name	松岡		Matsuoka	松冈
+name	野上		Nogami	野上
+name	土井		Doi	土井
+name	大林		Obayashi	大林
+name	八木		Yagi	八木
+name	水田		Mizuta	水田
+name	田所		Tadokoro	田所
+name	宮崎		Miyazaki	宫崎
+name	今井		Imai	今井
+name	酒井		Sakai	酒井
+name	石原		Ishihara	石原
+name	桑原		Kuwabara	桑原
+name	服部		Hattori	服部
+name	西川		Nishikawa	西川
+name	浅野		Asano	浅野
+name	久保		Kubo	久保
+name	川口		Kawaguchi	川口
+name	坂口		Sakaguchi	坂口
+name	辻本		Tsujimoto	辻本
+name	辻田		Tsujita	辻田
+name	奥田		Okuda	奥田
+name	岩田		Iwata	岩田
+name	吉村		Yoshimura	吉村
+name	上野		Ueno	上野
+name	荒木		Araki	荒木
+name	高田		Takada	高田
+name	千田		Senda	千田
+name	三宅		Miyake	三宅
+#
+# ============================================================
+# name: 企業・大学・宗教団体（追加）
+# ============================================================
+name	イオン		Aeon	永旺
+name	イオンモール		Aeon Mall	永旺梦乐城
+name	阪急オアシス		Hankyu Oasis	阪急绿洲
+name	オアシス		Oasis	
+name	スズキ		Suzuki	铃木
+name	クボタ		Kubota	久保田
+name	北おおさか信用金庫		Kita Osaka Shinkin Bank	北大阪信用金库
+name	池田泉州銀行		Senshu Ikeda Bank	池田泉州银行
+name	京都外国語大学		Kyoto University of Foreign Studies	京都外国语大学
+name	京都文教大学		Kyoto Bunkyo University	京都文教大学
+name	京都教育大学		Kyoto University of Education	京都教育大学
+name	京都工芸繊維大学		Kyoto Institute of Technology	京都工艺纤维大学
+name	京都府立医科大学		Kyoto Prefectural University of Medicine	京都府立医科大学
+name	京都府立大学		Kyoto Prefectural University	京都府立大学
+name	京都薬科大学		Kyoto Pharmaceutical University	京都药科大学
+name	京都橘大学		Kyoto Tachibana University	京都橘大学
+name	京都精華大学		Kyoto Seika University	京都精华大学
+name	京都光華女子大学		Kyoto Koka Women's University	京都光华女子大学
+name	京都ノートルダム女子大学		Kyoto Notre Dame University	京都圣母女子大学
+name	京都先端科学大学		Kyoto University of Advanced Science	京都先端科学大学
+name	京都市立芸術大学		Kyoto City University of Arts	京都市立艺术大学
+name	花園大学		Hanazono University	花园大学
+name	種智院大学		Shuchiin University	种智院大学
+name	滋賀大学		Shiga University	滋贺大学
+name	滋賀医科大学		Shiga University of Medical Science	滋贺医科大学
+name	立命館		Ritsumeikan	立命馆
+name	龍谷		Ryukoku	龙谷
+name	同志社		Doshisha	同志社
+name	京都済生会		Kyoto Saiseikai	京都济生会
+name	京都第一赤十字病院		Japanese Red Cross Kyoto Daiichi Hospital	京都第一红十字医院
+name	京都第二赤十字病院		Japanese Red Cross Kyoto Daini Hospital	京都第二红十字医院
+name	赤十字		Red Cross	红十字
+name	月桂冠		Gekkeikan	月桂冠
+name	黄桜		Kizakura	黄樱
+name	宝酒造		Takara Shuzo	宝酒造
+name	天理教		Tenrikyo	天理教
+name	金光教		Konkokyo	金光教
+name	創価学会		Soka Gakkai	创价学会
+name	幸福の科学		Happy Science	幸福科学
+#
+# ============================================================
+# name: 追加（寺社名の前半・地名・姓・団体・学部など）
+# ============================================================
+name	妙心		Myoshin	妙心
+name	天龍		Tenryu	天龙
+name	東福		Tofuku	东福
+name	南禅		Nanzen	南禅
+name	成願		Jogan	成愿
+name	最勝		Saisho	最胜
+name	延勝		Ensho	延胜
+name	尊勝		Sonsho	尊胜
+name	聖光		Shoko	圣光
+name	法性		Hossho	法性
+name	源光		Genko	源光
+name	万寿		Manju	万寿
+name	乗願		Jogan	乘愿
+name	本妙		Honmyo	本妙
+name	浄安		Joan	净安
+name	瑞光		Zuiko	瑞光
+name	白雲		Hakuun	白云
+name	勝龍		Shoryu	胜龙
+name	西運		Saiun	西运
+name	吉祥		Kissho	吉祥
+name	大黒		Daikoku	大黑
+name	静原		Shizuhara	静原
+name	大谷		Otani	大谷
+name	三井		Mitsui	三井
+name	平安		Heian	平安
+name	葵		Aoi	葵
+name	伊勢		Ise	伊势
+name	富士		Fuji	富士
+name	大和		Yamato	大和
+name	保津		Hozu	保津
+name	三谷		Mitani	三谷
+name	白鳥		Shiratori	白鸟
+name	阪神		Hanshin	阪神
+name	高島		Takashima	高岛
+name	もみじが丘		Momijigaoka	红叶丘
+name	山手台		Yamatedai	山手台
+name	奈佐原		Nasahara	奈佐原
+name	中臣		Nakatomi	中臣
+name	清和		Seiwa	清和
+name	小槻		Otsuki	小槻
+name	六條		Rokujo	六条
+name	近藤		Kondo	近藤
+name	高木		Takagi	高木
+name	市川		Ichikawa	市川
+name	横田		Yokota	横田
+name	若林		Wakabayashi	若林
+name	多田		Tada	多田
+name	宇野		Uno	宇野
+name	馬場		Baba	马场
+name	長尾		Nagao	长尾
+name	竹中		Takenaka	竹中
+name	岸田		Kishida	岸田
+name	岡部		Okabe	冈部
+name	梅原		Umehara	梅原
+name	福島		Fukushima	福岛
+name	小松原		Komatsubara	小松原
+name	高山		Takayama	高山
+name	京都文教		Kyoto Bunkyo	京都文教
+name	京都精華女子		Kyoto Seika Girls'	京都精华女子
+name	京都女子		Kyoto Women's	京都女子
+name	聖ヨハネ		St. John	圣约翰
+name	西武		Seibu	西武
+name	ピエリ守山		Pieri Moriyama	皮埃里守山
+name	平和		Heiwa	和平
+name	電車		Train	电车
+name	ペット		Pet	
+name	フラワー		Flower	
+name	コーヒー		Coffee	咖啡
+name	スマイル		Smile	
+name	ビューティー		Beauty	
+name	ビューティ		Beauty	
+name	ファルコ		Falco	
+name	アイン		Ain	
+name	アイセイ		Aisei	
+name	ユタカ		Yutaka	
+name	医学部		Faculty of Medicine	医学部
+name	文学部		Faculty of Letters	文学部
+name	法学部		Faculty of Law	法学部
+name	経済学部		Faculty of Economics	经济学部
+name	工学部		Faculty of Engineering	工学部
+name	理学部		Faculty of Science	理学部
+name	農学部		Faculty of Agriculture	农学部
+name	薬学部		Faculty of Pharmaceutical Sciences	药学部
+name	附属病院		University Hospital	附属医院
+#
+# ============================================================
+# name: チェーン店（中国語は本土・台湾の店舗や公的機関の表記で確かめたものだけ。定まった中国語名が無いものは zh を空に）
+#   確認（2026-12）: 迷你岛=ミニストップの中国の店舗、杉药局=愛知県観光サイト、美仕唐纳滋=ミスタードーナツ、
+#   王将饺子=餃子の王将の旧大連子会社名。ゆうちょ銀行・ココカラファイン（可开嘉来は子会社名のみ）は定まった中国語名なし
+# ============================================================
+name	セブン-イレブン		7-Eleven	7-ELEVEN
+name	セブンイレブン		7-Eleven	7-ELEVEN
+name	ファミリーマート		FamilyMart	全家
+name	ローソン		Lawson	罗森
+name	ローソンストア100		Lawson Store 100	
+name	ミニストップ		Ministop	迷你岛
+name	デイリーヤマザキ		Daily Yamazaki	
+name	マクドナルド		McDonald's	麦当劳
+name	スターバックス		Starbucks	星巴克
+name	スターバックスコーヒー		Starbucks Coffee	星巴克咖啡
+name	ケンタッキーフライドチキン		KFC	肯德基
+name	ケンタッキー		KFC	肯德基
+name	モスバーガー		Mos Burger	摩斯汉堡
+name	ミスタードーナツ		Mister Donut	美仕唐纳滋
+name	ドトールコーヒー		Doutor Coffee	罗多伦咖啡
+name	ドトール		Doutor	罗多伦
+name	すき家		Sukiya	食其家
+name	吉野家		Yoshinoya	吉野家
+name	松屋		Matsuya	松屋
+name	CoCo壱番屋		CoCo Ichibanya	CoCo壹番屋
+name	天下一品		Tenkaippin	天下一品
+name	餃子の王将		Gyoza no Ohsho	王将饺子
+name	鳥貴族		Torikizoku	鸟贵族
+name	丸亀製麺		Marugame Seimen	丸龟制面
+name	スシロー		Sushiro	寿司郎
+name	はま寿司		Hama Sushi	滨寿司
+name	くら寿司		Kura Sushi	藏寿司
+name	サイゼリヤ		Saizeriya	萨莉亚
+name	ダイソー		Daiso	大创
+name	ユニクロ		Uniqlo	优衣库
+name	無印良品		MUJI	无印良品
+name	ニトリ		Nitori	宜得利
+name	しまむら		Shimamura	思梦乐
+name	ドン・キホーテ		Don Quijote	唐吉诃德
+name	ビックカメラ		Bic Camera	必酷
+name	ヨドバシカメラ		Yodobashi Camera	友都八喜
+name	マツモトキヨシ		Matsumoto Kiyoshi	松本清
+name	スギ薬局		Sugi Pharmacy	杉药局
+name	ツルハドラッグ		Tsuruha Drug	鹤羽药妆
+name	平和堂		Heiwado	平和堂
+name	高島屋		Takashimaya	高岛屋
+name	大丸		Daimaru	大丸
+name	東横イン		Toyoko Inn	东横INN
+name	東横INN		Toyoko Inn	东横INN
+name	アパホテル		APA Hotel	APA酒店
+name	エネオス		ENEOS	ENEOS
+name	ENEOS		ENEOS	ENEOS
+name	NTTドコモ		NTT Docomo	NTT DOCOMO
+name	ドコモショップ		Docomo Shop	DOCOMO营业厅
+name	ソフトバンク		SoftBank	软银
+name	三菱UFJ銀行		MUFG Bank	三菱日联银行
+name	三井住友銀行		Sumitomo Mitsui Banking Corporation	三井住友银行
+name	みずほ銀行		Mizuho Bank	瑞穗银行
+name	りそな銀行		Resona Bank	里索那银行
+name	ゆうちょ銀行		Japan Post Bank	
+name	日本郵便		Japan Post	日本邮政
+name	読売新聞		Yomiuri Shimbun	读卖新闻
+name	トヨタ		Toyota	丰田
+name	日産		Nissan	日产
+name	ホンダ		Honda	本田
+name	マツダ		Mazda	马自达
+#
+# ============================================================
+# prefix
+# ============================================================
+prefix	京都市立		Kyoto City {}	京都市立{}
+prefix	京都府立		Kyoto Prefectural {}	京都府立{}
+prefix	京都市営		Kyoto City {}	京都市营{}
+prefix	国立		National {}	国立{}
+prefix	府立		{}	府立{}
+prefix	市立		{}	市立{}
+prefix	市営		{}	市营{}
+prefix	私立		{}	私立{}
+prefix	独立行政法人		{}	{}
+prefix	社会福祉法人		{}	{}
+prefix	医療法人		{}	{}
+prefix	町立		{}	町立{}
+prefix	村立		{}	村立{}
+prefix	株式会社		{}	{}
+prefix	有限会社		{}	{}
+prefix	旧		Former {}	旧{}
+prefix	ホテル		Hotel {}	{}酒店
+prefix	地下鉄		Subway {}	地铁{}
+prefix	JR		JR {}	JR{}
+prefix	京阪		Keihan {}	京阪{}
+prefix	阪急		Hankyu {}	阪急{}
+prefix	近鉄		Kintetsu {}	近铁{}
+prefix	嵐電		Randen {}	岚电{}
+prefix	叡電		Eiden {}	叡电{}
+prefix	史跡		{}	{}
+prefix	名勝		{}	{}
+#
+# ============================================================
+# suffix: 追加（店舗・会社・建物・寺社の建物・石碑など）
+# ============================================================
+suffix	美容室		{} Hair Salon	{}美发店
+suffix	美容院		{} Hair Salon	{}美发店
+suffix	ヘアサロン		{} Hair Salon	{}美发店
+suffix	理容室		{} Barbershop	{}理发店
+suffix	理髪店		{} Barbershop	{}理发店
+suffix	理容		{} Barbershop	{}理发店
+suffix	事務所		{} Office	{}事务所
+suffix	株式会社		{} Co., Ltd.	{}股份有限公司
+suffix	商会		{} Shokai	{}商会
+suffix	本社		{} Head Office	{}总部
+suffix	支社		{} Branch Office	{}分公司
+suffix	研究所		{} Research Institute	{}研究所
+suffix	工場		{} Factory	{}工厂
+suffix	寮		{} Dormitory	{}宿舍
+suffix	本館		{} Main Building	{}本馆
+suffix	新館		{} New Building	{}新馆
+suffix	別館		{} Annex	{}别馆
+suffix	東館		{} East Building	{}东馆
+suffix	西館		{} West Building	{}西馆
+suffix	南館		{} South Building	{}南馆
+suffix	北館		{} North Building	{}北馆
+suffix	クラブ		{} Club	{}俱乐部
+suffix	教室		{} School	{}教室
+suffix	道場		{} Dojo	{}道场
+suffix	工房		{} Studio	{}工坊
+suffix	本舗		{} Honpo	{}本铺
+suffix	茶屋		{} Chaya	{}茶屋
+suffix	寿司		{} Sushi	{}寿司
+suffix	食堂		{} Shokudo	{}食堂
+suffix	そば		{} Soba	{}荞麦面
+suffix	うどん		{} Udon	{}乌冬面
+suffix	ラーメン		{} Ramen	{}拉面
+suffix	居酒屋		{} Izakaya	{}居酒屋
+suffix	珈琲		{} Coffee	{}咖啡
+suffix	珈琲店		{} Coffee	{}咖啡店
+suffix	カフェ		{} Cafe	{}咖啡馆
+suffix	サロン		{} Salon	{}沙龙
+suffix	ショップ		{} Shop	{}商店
+suffix	書店		{} Bookstore	{}书店
+suffix	書房		{} Shobo	{}书房
+suffix	酒店		{} Liquor Store	{}酒铺
+suffix	酒造		{} Sake Brewery	{}酒造
+suffix	眼鏡店		{} Optician	{}眼镜店
+suffix	メガネ		{} Optician	{}眼镜店
+suffix	コインランドリー		{} Coin Laundry	{}投币洗衣店
+suffix	ランドリー		{} Laundry	{}洗衣店
+suffix	クリーニング		{} Dry Cleaning	{}洗衣店
+suffix	自動車		{} Motors	{}汽车
+suffix	自転車		{} Bicycles	{}自行车
+suffix	自転車店		{} Bicycle Shop	{}自行车店
+suffix	庁舎		{} Government Building	{}厅舍
+suffix	分署		{} Branch Station	{}分署
+suffix	施設		{} Facility	{}设施
+suffix	地区		{} District	{}地区
+suffix	伝統的建造物群保存地区		{} Historic Preservation District	{}传统建筑群保存地区
+suffix	道路元標		{} Road Origin Marker	{}道路元标
+suffix	史跡		{} Historic Site	{}史迹
+suffix	之跡		Site of {}	{}之迹
+suffix	の跡		Site of {}	{}遗址
+suffix	寓居之跡		Site of {} Residence	{}寓所遗址
+suffix	之地		Site of {}	{}之地
+suffix	墓所		Grave of {}	{}墓所
+suffix	供養塔		{} Memorial Tower	{}供养塔
+suffix	慰霊碑		{} Memorial	{}慰灵碑
+suffix	慰霊塔		{} Memorial Tower	{}慰灵塔
+suffix	記念植樹		{} Commemorative Tree	{}纪念植树
+suffix	植樹		{} Commemorative Tree	{}植树
+suffix	家住宅		{} Family Residence	{}家住宅
+suffix	住宅		{} Housing	{}住宅
+suffix	大明神		{} Daimyojin	{}大明神
+suffix	稲荷大明神		{} Inari Daimyojin	{}稻荷大明神
+suffix	明神		{} Myojin	{}明神
+suffix	社	shrine,place_of_worship,memorial	{} Shrine	{}社
+suffix	弁財天		{} Benzaiten	{}弁财天
+suffix	弁天		{} Benten	{}弁天
+suffix	弁財天社		{} Benzaiten Shrine	{}弁财天社
+suffix	菩薩		{} Bodhisattva	{}菩萨
+suffix	観音		{} Kannon	{}观音
+suffix	観音堂		{} Kannon Hall	{}观音堂
+suffix	地蔵堂		{} Jizo Hall	{}地藏堂
+suffix	薬師堂		{} Yakushi Hall	{}药师堂
+suffix	不動尊		{} Fudoson	{}不动尊
+suffix	不動明王		{} Fudo Myoo	{}不动明王
+suffix	本堂		{} Main Hall	{}本堂
+suffix	本殿		{} Main Sanctuary	{}本殿
+suffix	拝殿		{} Worship Hall	{}拜殿
+suffix	社務所		{} Shrine Office	{}社务所
+suffix	遥拝所		{} Yohaisho	{}遥拜所
+suffix	鳥居		{} Torii Gate	{}鸟居
+suffix	山門		{} Sanmon Gate	{}山门
+suffix	三門		{} Sanmon Gate	{}三门
+suffix	楼門		{} Romon Gate	{}楼门
+suffix	五重塔		{} Five-story Pagoda	{}五重塔
+suffix	三重塔		{} Three-story Pagoda	{}三重塔
+suffix	参道		{} Approach	{}参道
+suffix	の森		{} Forest	{}之森
+suffix	の庭		{} Garden	{}之庭
+suffix	憩の家		{} Rest House	{}休息所
+suffix	いこいの家		{} Rest House	{}休息所
+suffix	遊園		{} Playground	{}游园
+suffix	児童遊園地		{} Children's Playground	{}儿童游园
+suffix	多目的トイレ		{} Accessible Toilet	{}无障碍厕所
+suffix	多目的広場		{} Multipurpose Plaza	{}多功能广场
+suffix	多目的グラウンド		{} Multipurpose Ground	{}多功能运动场
+suffix	鍼灸接骨院		{} Acupuncture and Osteopathic Clinic	{}针灸接骨院
+suffix	鍼灸治療院		{} Acupuncture Clinic	{}针灸治疗院
+#
+# ============================================================
+# suffix: 追加（カタカナの種別語など）
+# ============================================================
+suffix	ハウス		{} House	{}之家
+suffix	ホーム		{} Home	{}之家
+suffix	スクール		{} School	{}学校
+suffix	スタジオ		{} Studio	{}工作室
+suffix	ガーデン		{} Garden	{}花园
+suffix	マート		{} Mart	{}超市
+suffix	パーク		{} Park	{}公园
+suffix	ドラッグ		{} Drug	{}药店
+suffix	スポーツ		{} Sports	{}体育用品
+suffix	サイクル		{} Cycle	{}自行车
+suffix	オート		{} Auto	{}汽车
+suffix	モータース		{} Motors	{}汽车
+suffix	サービス		{} Service	{}服务
+suffix	コーヒー		{} Coffee	{}咖啡
+suffix	キッチン		{} Kitchen	{}厨房
+suffix	ベーカリー		{} Bakery	{}面包店
+suffix	ペットショップ		{} Pet Shop	{}宠物店
+suffix	ヘアーサロン		{} Hair Salon	{}美发店
+suffix	ビューティーサロン		{} Beauty Salon	{}美容院
+suffix	ビューティサロン		{} Beauty Salon	{}美容院
+suffix	エステティックサロン		{} Beauty Salon	{}美容院
+suffix	倶楽部		{} Club	{}俱乐部
+suffix	作業所		{} Workshop	{}作业所
+suffix	事業所		{} Office	{}事业所
+suffix	号墳		{} Kofun Tumulus	{}号坟
+suffix	丁目		{}-chome	{}丁目
+suffix	街道		{} Kaido	{}街道
+suffix	の里		{} no Sato	{}之里
+suffix	の郷		{} no Sato	{}之乡
+suffix	大神		{} Okami	{}大神
+suffix	百度石		{} Hyakudo Stone	{}百度石
+suffix	幼児園		{} Preschool	{}幼儿园
+suffix	ベンチ		{} Bench	{}长椅
+suffix	中華料理		{} Chinese Restaurant	{}中餐馆
+suffix	中華そば		{} Chuka Soba	{}中华荞麦面
+suffix	歴史的風土特別保存地区		{} Historic Landscape Preservation District	{}历史风土特别保存地区
+#
+# ============================================================
+# suffix: 交通
+# ============================================================
+suffix	駅		{} Station	{}站
+suffix	停留場		{} Stop	{}站
+suffix	停留所		{} Bus Stop	{}车站
+suffix	バス停		{} Bus Stop	{}公交站
+suffix	のりば		{} Stop	{}乘车处
+suffix	乗り場		{} Stop	{}乘车处
+suffix	乗場		{} Stop	{}乘车处
+suffix	バスターミナル		{} Bus Terminal	{}巴士总站
+suffix	駅前		{} Station	{}站前
+suffix	駐輪場		{} Bicycle Parking	{}自行车停车场
+suffix	自転車駐車場		{} Bicycle Parking	{}自行车停车场
+suffix	駐車場		{} Parking	{}停车场
+suffix	パーキング		{} Parking	{}停车场
+suffix	レンタサイクル		{} Bicycle Rental	{}自行车租赁
+suffix	出入口		{} Entrance	{}出入口
+suffix	改札口		{} Ticket Gate	{}检票口
+#
+# ============================================================
+# suffix: 道・橋・水辺
+# ============================================================
+suffix	通		{}-dori	{}通
+suffix	通り		{}-dori	{}通
+suffix	大通		{} Avenue	{}大道
+suffix	筋		{}-suji	{}筋
+suffix	坂		{}-zaka	{}坂
+suffix	大橋		{} Ohashi Bridge	{}大桥
+suffix	橋		{} Bridge	{}桥
+suffix	商店街		{} Shopping Street	{}商店街
+suffix	市場		{} Market	{}市场
+suffix	滝		{} Falls	{}瀑布
+suffix	池		{} Pond	{}池
+suffix	疏水		{} Canal	{}疏水
+suffix	交差点		{} Intersection	{}路口
+#
+# ============================================================
+# suffix: 寺社・宗教（読みが揺れる「寺」は既定 -ji。-dera / -tera は place_names_i18n.tsv で個別に）
+# ============================================================
+suffix	寺		{}-ji Temple	{}寺
+suffix	院	temple,place_of_worship,memorial,archaeological_site,attraction	{}-in Temple	{}院
+suffix	堂	temple,place_of_worship	{}-do	{}堂
+suffix	庵	temple,place_of_worship	{}-an	{}庵
+suffix	別院		{} Betsuin Temple	{}别院
+suffix	本山		{} Head Temple	{}本山
+suffix	塔頭		{} Sub-temple	{}塔头
+suffix	神社		{} Shrine	{}神社
+suffix	大社		{} Taisha Shrine	{}大社
+suffix	神宮		{} Jingu Shrine	{}神宫
+suffix	宮	shrine,place_of_worship,memorial	{}-gu Shrine	{}宫
+suffix	天満宮		{} Tenmangu Shrine	{}天满宫
+suffix	天神		{} Tenjin Shrine	{}天神
+suffix	天神宮		{} Tenjingu Shrine	{}天神宫
+suffix	大神宮		{} Daijingu Shrine	{}大神宫
+suffix	神明宮		{} Shinmeigu Shrine	{}神明宫
+suffix	神明社		{} Shinmei Shrine	{}神明社
+suffix	八幡宮		{} Hachimangu Shrine	{}八幡宫
+suffix	八幡神社		{} Hachiman Shrine	{}八幡神社
+suffix	稲荷神社		{} Inari Shrine	{}稻荷神社
+suffix	稲荷		{} Inari Shrine	{}稻荷
+suffix	御旅所		{} Otabisho	{}御旅所
+suffix	地蔵		{} Jizo	{}地藏
+suffix	地蔵尊		{} Jizo	{}地藏尊
+suffix	教会		{} Church	{}教会
+suffix	カトリック教会		{} Catholic Church	{}天主教堂
+suffix	キリスト教会		{} Church	{}基督教会
+suffix	聖堂		{} Cathedral	{}圣堂
+suffix	墓地		{} Cemetery	{}墓地
+suffix	霊園		{} Cemetery	{}陵园
+#
+# ============================================================
+# suffix: 史跡・石碑・名所（「〜跡」などは英語で前置きになる）
+# ============================================================
+suffix	城		{} Castle	{}城
+suffix	城跡		Site of {} Castle	{}城遗址
+suffix	城址		Site of {} Castle	{}城遗址
+suffix	御所		{} Palace	{}御所
+suffix	離宮		{} Imperial Villa	{}离宫
+suffix	天皇陵		Mausoleum of Emperor {}	{}天皇陵
+suffix	陵		{} Mausoleum	{}陵
+suffix	御陵		{} Mausoleum	{}御陵
+suffix	古墳		{} Kofun Tumulus	{}古坟
+suffix	跡		Site of {}	{}遗址
+suffix	址		Site of {}	{}遗址
+suffix	旧跡		Site of {}	{}旧址
+suffix	遺跡		{} Ruins	{}遗迹
+suffix	邸跡		Site of {} Residence	{}宅邸遗址
+suffix	邸址		Site of {} Residence	{}宅邸遗址
+suffix	屋敷跡		Site of {} Residence	{}宅邸遗址
+suffix	寓居跡		Site of {} Residence	{}寓所遗址
+suffix	旧宅		Former Residence of {}	{}旧居
+suffix	旧居		Former Residence of {}	{}旧居
+suffix	旧邸		Former Residence of {}	{}旧宅
+suffix	邸		{} Residence	{}宅邸
+suffix	墓		Grave of {}	{}墓
+suffix	之墓		Grave of {}	{}之墓
+suffix	の墓		Grave of {}	{}之墓
+suffix	碑		{} Monument	{}碑
+suffix	の碑		{} Monument	{}碑
+suffix	之碑		{} Monument	{}之碑
+suffix	石碑		{} Monument	{}石碑
+suffix	記念碑		{} Monument	{}纪念碑
+suffix	顕彰碑		{} Monument	{}纪念碑
+suffix	歌碑		{} Poem Monument	{}歌碑
+suffix	句碑		{} Haiku Monument	{}句碑
+suffix	詩碑		{} Poem Monument	{}诗碑
+suffix	銅像		Statue of {}	{}铜像
+suffix	像		Statue of {}	{}像
+suffix	発祥の地		Birthplace of {}	{}发祥地
+suffix	発祥地		Birthplace of {}	{}发祥地
+suffix	誕生地		Birthplace of {}	{}诞生地
+suffix	誕生の地		Birthplace of {}	{}诞生地
+suffix	終焉の地		Place Where {} Died	{}终焉之地
+suffix	児童遊園		{} Children's Playground	{}儿童游园
+suffix	忠魂碑		{} War Memorial	{}忠魂碑
+suffix	竣工記念碑		{} Completion Monument	{}竣工纪念碑
+suffix	道標		{} Signpost	{}路标
+suffix	庭園		{} Garden	{}庭园
+suffix	展望台		{} Observation Deck	{}观景台
+suffix	展望所		{} Viewpoint	{}观景点
+suffix	観光案内所		{} Tourist Information	{}旅游咨询处
+suffix	案内所		{} Information	{}咨询处
+suffix	美術館		{} Museum of Art	{}美术馆
+suffix	博物館		{} Museum	{}博物馆
+suffix	資料館		{} Archives	{}资料馆
+suffix	記念館		{} Memorial Museum	{}纪念馆
+suffix	文学館		{} Literature Museum	{}文学馆
+suffix	ミュージアム		{} Museum	{}博物馆
+suffix	ギャラリー		{} Gallery	{}画廊
+suffix	画廊		{} Gallery	{}画廊
+suffix	劇場		{} Theater	{}剧场
+suffix	歌舞練場		{} Kaburenjo Theater	{}歌舞练场
+suffix	能楽堂		{} Noh Theater	{}能乐堂
+suffix	映画館		{} Cinema	{}电影院
+suffix	植物園		{} Botanical Garden	{}植物园
+suffix	動物園		{} Zoo	{}动物园
+suffix	水族館		{} Aquarium	{}水族馆
+#
+# ============================================================
+# suffix: 公園・運動・娯楽
+# ============================================================
+suffix	公園		{} Park	{}公园
+suffix	児童公園		{} Children's Park	{}儿童公园
+suffix	運動公園		{} Sports Park	{}运动公园
+suffix	緑地		{} Green Space	{}绿地
+suffix	広場		{} Plaza	{}广场
+suffix	遊園地		{} Amusement Park	{}游乐园
+suffix	グラウンド		{} Sports Ground	{}运动场
+suffix	グランド		{} Sports Ground	{}运动场
+suffix	運動場		{} Sports Ground	{}运动场
+suffix	卓球場		{} Table Tennis Hall	{}乒乓球馆
+suffix	庭球場		{} Tennis Courts	{}网球场
+suffix	球技場		{} Sports Field	{}球场
+suffix	球場		{} Baseball Stadium	{}棒球场
+suffix	野球場		{} Baseball Field	{}棒球场
+suffix	競技場		{} Stadium	{}体育场
+suffix	陸上競技場		{} Athletic Stadium	{}田径场
+suffix	スタジアム		{} Stadium	{}体育场
+suffix	テニスコート		{} Tennis Courts	{}网球场
+suffix	プール		{} Pool	{}游泳池
+suffix	体育館		{} Gymnasium	{}体育馆
+suffix	武道館		{} Budokan	{}武道馆
+suffix	ゴルフ場		{} Golf Course	{}高尔夫球场
+suffix	ゴルフクラブ		{} Golf Club	{}高尔夫俱乐部
+suffix	スポーツセンター		{} Sports Center	{}体育中心
+suffix	温泉		{} Onsen	{}温泉
+suffix	銭湯		{} Bathhouse	{}澡堂
+suffix	浴場		{} Bathhouse	{}浴场
+#
+# ============================================================
+# suffix: 学校・子ども
+# ============================================================
+suffix	小学校		{} Elementary School	{}小学
+suffix	中学校		{} Junior High School	{}初级中学
+suffix	高等学校		{} High School	{}高级中学
+suffix	高校		{} High School	{}高中
+suffix	中学		{} Junior High School	{}初中
+suffix	中学校・高等学校		{} Junior and Senior High School	{}初高中
+suffix	中学・高校		{} Junior and Senior High School	{}初高中
+suffix	義務教育学校		{} Compulsory Education School	{}九年一贯制学校
+suffix	総合支援学校		{} Special Needs School	{}特殊教育学校
+suffix	支援学校		{} Special Needs School	{}特殊教育学校
+suffix	大学		{} University	{}大学
+suffix	短期大学		{} Junior College	{}短期大学
+suffix	大学院		{} Graduate School	{}研究生院
+suffix	キャンパス		{} Campus	{}校区
+suffix	学部		{} Faculty	{}学部
+suffix	学院		{} Gakuin	{}学院
+suffix	学園		{} Gakuen	{}学园
+suffix	専門学校		{} Vocational School	{}专门学校
+suffix	高等専門学校		{} College of Technology	{}高等专门学校
+suffix	学校		{} School	{}学校
+suffix	幼稚園		{} Kindergarten	{}幼儿园
+suffix	保育園		{} Nursery School	{}托儿所
+suffix	保育所		{} Nursery School	{}托儿所
+suffix	こども園		{} Kodomo-en	{}认定儿童园
+suffix	認定こども園		{} Kodomo-en	{}认定儿童园
+suffix	児童館		{} Children's Center	{}儿童馆
+suffix	学童保育		{} After-School Care	{}课后托管
+#
+# ============================================================
+# suffix: 役所・公共
+# ============================================================
+suffix	市役所		{} City Hall	{}市政府
+suffix	役所		{} Office	{}政府
+suffix	府庁		{} Prefectural Government	{}府政府
+suffix	支所		{} Branch Office	{}分所
+suffix	出張所		{} Branch Office	{}办事处
+suffix	図書館		{} Library	{}图书馆
+suffix	公民館		{} Community Hall	{}公民馆
+suffix	会館		{} Hall	{}会馆
+suffix	文化会館		{} Cultural Center	{}文化会馆
+suffix	市民会館		{} Civic Hall	{}市民会馆
+suffix	集会所		{} Meeting Hall	{}集会所
+suffix	自治会館		{} Community Hall	{}自治会馆
+suffix	コミュニティセンター		{} Community Center	{}社区中心
+suffix	いきいき市民活動センター		{} Civic Activity Center	{}市民活动中心
+suffix	交番		{} Police Box	{}派出所
+suffix	警察署		{} Police Station	{}警察署
+suffix	駐在所		{} Police Box	{}驻在所
+suffix	消防署		{} Fire Station	{}消防署
+suffix	消防出張所		{} Fire Station Branch	{}消防分署
+suffix	消防分団		{} Volunteer Fire Corps	{}消防分团
+suffix	郵便局		{} Post Office	{}邮局
+suffix	中央郵便局		{} Central Post Office	{}中央邮局
+suffix	税務署		{} Tax Office	{}税务署
+suffix	法務局		{} Legal Affairs Bureau	{}法务局
+suffix	裁判所		{} Court	{}法院
+suffix	地方裁判所		{} District Court	{}地方法院
+suffix	家庭裁判所		{} Family Court	{}家庭法院
+suffix	簡易裁判所		{} Summary Court	{}简易法院
+suffix	保健所		{} Public Health Center	{}保健所
+suffix	保健センター		{} Health Center	{}保健中心
+suffix	福祉センター		{} Welfare Center	{}福利中心
+suffix	地域包括支援センター		{} Community Support Center	{}地区综合支援中心
+suffix	ハローワーク		Hello Work {}	{}公共职业介绍所
+suffix	清掃工場		{} Incineration Plant	{}垃圾处理厂
+suffix	浄水場		{} Water Purification Plant	{}净水厂
+suffix	避難所		{} Evacuation Shelter	{}避难所
+suffix	公衆トイレ		{} Public Toilet	{}公共厕所
+suffix	公衆便所		{} Public Toilet	{}公共厕所
+suffix	トイレ		{} Toilet	{}厕所
+suffix	便所		{} Toilet	{}厕所
+#
+# ============================================================
+# suffix: 医療・福祉
+# ============================================================
+suffix	病院		{} Hospital	{}医院
+suffix	総合病院		{} General Hospital	{}综合医院
+suffix	大学病院		{} University Hospital	{}大学医院
+suffix	医療センター		{} Medical Center	{}医疗中心
+suffix	医院		{} Clinic	{}诊所
+suffix	診療所		{} Clinic	{}诊所
+suffix	クリニック		{} Clinic	{}诊所
+suffix	歯科		{} Dental Clinic	{}牙科
+suffix	歯科医院		{} Dental Clinic	{}牙科诊所
+suffix	歯科診療所		{} Dental Clinic	{}牙科诊所
+suffix	歯科クリニック		{} Dental Clinic	{}牙科诊所
+suffix	内科		{} Internal Medicine Clinic	{}内科
+suffix	外科		{} Surgery Clinic	{}外科
+suffix	整形外科		{} Orthopedic Clinic	{}骨科
+suffix	小児科		{} Pediatric Clinic	{}儿科
+suffix	眼科		{} Eye Clinic	{}眼科
+suffix	皮膚科		{} Dermatology Clinic	{}皮肤科
+suffix	耳鼻咽喉科		{} ENT Clinic	{}耳鼻喉科
+suffix	耳鼻科		{} ENT Clinic	{}耳鼻喉科
+suffix	産婦人科		{} Obstetrics and Gynecology Clinic	{}妇产科
+suffix	婦人科		{} Gynecology Clinic	{}妇科
+suffix	泌尿器科		{} Urology Clinic	{}泌尿科
+suffix	精神科		{} Psychiatric Clinic	{}精神科
+suffix	心療内科		{} Psychosomatic Clinic	{}身心内科
+suffix	内科医院		{} Internal Medicine Clinic	{}内科诊所
+suffix	内科クリニック		{} Internal Medicine Clinic	{}内科诊所
+suffix	内科診療所		{} Internal Medicine Clinic	{}内科诊所
+suffix	外科医院		{} Surgery Clinic	{}外科诊所
+suffix	外科クリニック		{} Surgery Clinic	{}外科诊所
+suffix	外科診療所		{} Surgery Clinic	{}外科诊所
+suffix	整形外科医院		{} Orthopedic Clinic	{}骨科诊所
+suffix	整形外科クリニック		{} Orthopedic Clinic	{}骨科诊所
+suffix	整形外科診療所		{} Orthopedic Clinic	{}骨科诊所
+suffix	小児科医院		{} Pediatric Clinic	{}儿科诊所
+suffix	小児科クリニック		{} Pediatric Clinic	{}儿科诊所
+suffix	小児科診療所		{} Pediatric Clinic	{}儿科诊所
+suffix	眼科医院		{} Eye Clinic	{}眼科诊所
+suffix	眼科クリニック		{} Eye Clinic	{}眼科诊所
+suffix	眼科診療所		{} Eye Clinic	{}眼科诊所
+suffix	皮膚科医院		{} Dermatology Clinic	{}皮肤科诊所
+suffix	皮膚科クリニック		{} Dermatology Clinic	{}皮肤科诊所
+suffix	皮膚科診療所		{} Dermatology Clinic	{}皮肤科诊所
+suffix	耳鼻咽喉科医院		{} ENT Clinic	{}耳鼻喉科诊所
+suffix	耳鼻咽喉科クリニック		{} ENT Clinic	{}耳鼻喉科诊所
+suffix	耳鼻咽喉科診療所		{} ENT Clinic	{}耳鼻喉科诊所
+suffix	耳鼻科医院		{} ENT Clinic	{}耳鼻喉科诊所
+suffix	耳鼻科クリニック		{} ENT Clinic	{}耳鼻喉科诊所
+suffix	耳鼻科診療所		{} ENT Clinic	{}耳鼻喉科诊所
+suffix	産婦人科医院		{} Obstetrics and Gynecology Clinic	{}妇产科诊所
+suffix	産婦人科クリニック		{} Obstetrics and Gynecology Clinic	{}妇产科诊所
+suffix	産婦人科診療所		{} Obstetrics and Gynecology Clinic	{}妇产科诊所
+suffix	婦人科医院		{} Gynecology Clinic	{}妇科诊所
+suffix	婦人科クリニック		{} Gynecology Clinic	{}妇科诊所
+suffix	婦人科診療所		{} Gynecology Clinic	{}妇科诊所
+suffix	泌尿器科医院		{} Urology Clinic	{}泌尿科诊所
+suffix	泌尿器科クリニック		{} Urology Clinic	{}泌尿科诊所
+suffix	泌尿器科診療所		{} Urology Clinic	{}泌尿科诊所
+suffix	精神科医院		{} Psychiatric Clinic	{}精神科诊所
+suffix	精神科クリニック		{} Psychiatric Clinic	{}精神科诊所
+suffix	精神科診療所		{} Psychiatric Clinic	{}精神科诊所
+suffix	心療内科医院		{} Psychosomatic Clinic	{}身心内科诊所
+suffix	心療内科クリニック		{} Psychosomatic Clinic	{}身心内科诊所
+suffix	心療内科診療所		{} Psychosomatic Clinic	{}身心内科诊所
+suffix	内科・外科医院		{} Internal Medicine and Surgery Clinic	{}内外科诊所
+suffix	内科・外科クリニック		{} Internal Medicine and Surgery Clinic	{}内外科诊所
+suffix	内科・外科診療所		{} Internal Medicine and Surgery Clinic	{}内外科诊所
+suffix	内科外科医院		{} Internal Medicine and Surgery Clinic	{}内外科诊所
+suffix	内科外科クリニック		{} Internal Medicine and Surgery Clinic	{}内外科诊所
+suffix	内科外科診療所		{} Internal Medicine and Surgery Clinic	{}内外科诊所
+suffix	小児科内科医院		{} Pediatrics and Internal Medicine Clinic	{}儿科内科诊所
+suffix	小児科内科クリニック		{} Pediatrics and Internal Medicine Clinic	{}儿科内科诊所
+suffix	小児科内科診療所		{} Pediatrics and Internal Medicine Clinic	{}儿科内科诊所
+suffix	内科小児科医院		{} Internal Medicine and Pediatrics Clinic	{}内科儿科诊所
+suffix	内科小児科クリニック		{} Internal Medicine and Pediatrics Clinic	{}内科儿科诊所
+suffix	内科小児科診療所		{} Internal Medicine and Pediatrics Clinic	{}内科儿科诊所
+suffix	胃腸科医院		{} Gastroenterology Clinic	{}胃肠科诊所
+suffix	胃腸科クリニック		{} Gastroenterology Clinic	{}胃肠科诊所
+suffix	胃腸科診療所		{} Gastroenterology Clinic	{}胃肠科诊所
+suffix	循環器内科医院		{} Cardiology Clinic	{}心血管内科诊所
+suffix	循環器内科クリニック		{} Cardiology Clinic	{}心血管内科诊所
+suffix	循環器内科診療所		{} Cardiology Clinic	{}心血管内科诊所
+suffix	消化器内科医院		{} Gastroenterology Clinic	{}消化内科诊所
+suffix	消化器内科クリニック		{} Gastroenterology Clinic	{}消化内科诊所
+suffix	消化器内科診療所		{} Gastroenterology Clinic	{}消化内科诊所
+suffix	リハビリテーション科医院		{} Rehabilitation Clinic	{}康复科诊所
+suffix	リハビリテーション科クリニック		{} Rehabilitation Clinic	{}康复科诊所
+suffix	リハビリテーション科診療所		{} Rehabilitation Clinic	{}康复科诊所
+suffix	内科・外科		{} Internal Medicine and Surgery Clinic	{}内外科
+suffix	内科外科		{} Internal Medicine and Surgery Clinic	{}内外科
+suffix	小児科内科		{} Pediatrics and Internal Medicine Clinic	{}儿科内科
+suffix	内科小児科		{} Internal Medicine and Pediatrics Clinic	{}内科儿科
+suffix	胃腸科		{} Gastroenterology Clinic	{}胃肠科
+suffix	循環器内科		{} Cardiology Clinic	{}心血管内科
+suffix	消化器内科		{} Gastroenterology Clinic	{}消化内科
+suffix	リハビリテーション科		{} Rehabilitation Clinic	{}康复科
+suffix	薬局		{} Pharmacy	{}药店
+suffix	調剤薬局		{} Pharmacy	{}药店
+suffix	ドラッグストア		{} Drugstore	{}药妆店
+suffix	どうぶつ病院		{} Animal Hospital	{}动物医院
+suffix	動物クリニック		{} Animal Clinic	{}动物诊所
+suffix	動物病院		{} Animal Hospital	{}动物医院
+suffix	整骨院		{} Osteopathic Clinic	{}整骨院
+suffix	接骨院		{} Osteopathic Clinic	{}接骨院
+suffix	鍼灸院		{} Acupuncture Clinic	{}针灸院
+suffix	鍼灸整骨院		{} Acupuncture and Osteopathic Clinic	{}针灸整骨院
+suffix	治療院		{} Treatment Clinic	{}治疗院
+suffix	老人ホーム		{} Nursing Home	{}养老院
+suffix	特別養護老人ホーム		{} Nursing Home	{}特别养护养老院
+suffix	介護老人保健施設		{} Geriatric Health Facility	{}老人保健设施
+suffix	デイサービス		{} Day Service	{}日间照料
+suffix	デイサービスセンター		{} Day Service Center	{}日间照料中心
+suffix	グループホーム		{} Group Home	{}集体之家
+#
+# ============================================================
+# suffix: 金融・店舗・宿泊（「店」「支店」は分類で訳し分け）
+# ============================================================
+suffix	銀行		{} Bank	{}银行
+suffix	信用金庫		{} Shinkin Bank	{}信用金库
+suffix	信用組合		{} Credit Union	{}信用合作社
+suffix	支店	bank,atm	{} Branch	{}支行
+suffix	本店	bank,atm	{} Main Office	{}总行
+suffix	出張所	bank,atm	{} Sub-branch	{}分理处
+suffix	支店		{} Branch	{}分店
+suffix	本店		{} Main Store	{}总店
+suffix	のお店		{} Store	{}之店
+suffix	の店		{} Store	{}之店
+suffix	の家		{} House	{}之家
+suffix	店		{} Store	{}店
+suffix	販売		{} Sales	{}销售
+suffix	営業所		{} Office	{}营业所
+suffix	商店		{} Shop	{}商店
+suffix	百貨店		{} Department Store	{}百货商店
+suffix	ショッピングセンター		{} Shopping Center	{}购物中心
+suffix	ショッピングモール		{} Shopping Mall	{}购物中心
+suffix	ビル		{} Building	{}大厦
+suffix	ホール		{} Hall	{}礼堂
+suffix	センター		{} Center	{}中心
+suffix	プラザ		{} Plaza	{}广场
+suffix	タワー		{} Tower	{}塔
+suffix	ホテル		{} Hotel	{}酒店
+suffix	旅館		{} Ryokan	{}旅馆
+suffix	ゲストハウス		{} Guesthouse	{}旅舍
+suffix	ホステル		{} Hostel	{}青年旅舍
+suffix	民宿		{} Minshuku	{}民宿
+suffix	町家		{} Machiya	{}町家

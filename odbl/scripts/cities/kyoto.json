@@ -56,6 +56,16 @@
   "rail_operators": ["京都市交通局", "京都市営地下鉄", "kyoto municipal", "kyoto city subway"],
   "station_fallback_suffix": {"ja": "（地下鉄）", "ja-Hrkt": "（ちかてつ）", "roma": " (Subway)", "english": " (Subway)"},
   "chain_spiders": true,
+  "opendata_portal": {
+    "key": "kyoto_city",
+    "url": "https://data.city.kyoto.lg.jp",
+    "attribution": "出典: 京都市オープンデータポータルサイト",
+    "datasets": {
+      "toilets": {"id": "00307", "format": "xlsx", "header_has": ["施設名", "緯度", "経度", "開放時間"],
+                  "operator": "京都市"},
+      "facilities": {"id": "00003", "format": "csv", "title_re": "^施設情報一覧"}
+    }
+  },
   "stop_group_max_m": 1000,
   "stop_name_overrides": {}
 }

@@ -17,6 +17,10 @@ OSM 側の行と照合（chain_check と同じ基準）できた ATP の店舗�
 
 取得が壊れた週に全店が消えないよう、チェーンごとに健全性を確かめる
 （ATP 件数が OSM 件数の MIN_ATP_RATIO 未満、または照合率が MIN_FOUND_RATE 未満なら不合格）。
+照合率だけで不合格のときは、測地系の取り違え（世界測地系の座標にさらに日本測地系→世界測地系の
+変換をかけたもの。京都で北へ約 355 m・西へ約 265 m ずれる）を疑い、逆の変換（undo_datum_shift）を
+かけた座標で照合し直す。それで合格すれば補正した座標を使う（2026-12 の餃子の王将。国土地理院の
+住所検索で、元の座標は住所から約 440 m、OSM は約 40 m だった）。元データが直れば補正は自動で外れる。
 不合格なら、キャッシュにある古い実行を新しい順に試し、どれも不合格なら OSM のまま残す。
 
 ATP に無いチェーンは、自前のスパイダー（chain_spiders.py）の出力
@@ -42,6 +46,7 @@ from typing import Callable, NamedTuple
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chain_sources  # noqa: E402
 import place_scope  # noqa: E402
+from geo import haversine_m  # noqa: E402
 
 ATP_LATEST = chain_sources.ATP_LATEST
 ATP_OUTPUT = "https://alltheplaces-data.openaddresses.io/runs/{run}/output/{spider}.geojson"
@@ -56,6 +61,8 @@ RADIUS_BY_KIND = {"super": 200.0, "retail": 200.0, "bank": 150.0, "fuel": 150.0,
                   "hotel": 150.0, "parking": 80.0, "bikeshare": 60.0}
 NEAR_M = 300.0         # 半径〜この距離は判定保留（near）。駅・モール内の店は座標がずれやすい
 NAME_MATCH_M = 1000.0  # 支店名まで一致すれば、この距離までは同じ店とみなす
+SAME_STORE_M = 50.0    # 公式データの中で、同じ名前の店がこの距離以内なら同じ店（二重登録）とみなす
+BESIDE_M = 40.0        # 公式の店からこの距離以内の、同じ分類で名前の重なる OSM の行は同じ店とみなす
 MIN_ATP_RATIO = 0.5    # ATP 件数 / OSM 件数 がこれ未満なら取得が壊れているとみなす
 MIN_FOUND_RATE = 0.4   # OSM の店のうち found の割合がこれ未満なら座標か絞り込みがおかしい
 MIN_OSM_FOR_RATE = 5   # 照合率の判定はこの件数以上のチェーンだけ（少ないと偶然に左右される）
@@ -186,14 +193,6 @@ def chain_points(raw: dict[str, list[dict] | None], key: str, src, bbox) -> list
 # 照合
 # ============================================================
 
-def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    r = 6371000.0
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp, dl = p2 - p1, math.radians(lon2 - lon1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return 2 * r * math.asin(math.sqrt(a))
-
-
 def _nkey(s: str) -> str:
     return re.sub(r"[\s　・\-ー－()（）]", "", unicodedata.normalize("NFKC", s or "").lower())
 
@@ -248,6 +247,13 @@ def judge(lat: float, lon: float, name: str, chain: "place_scope.Chain",
     if nhit is not None:
         return "found", nd, nhit
     return ("near" if d <= NEAR_M else "missing"), d, hit
+
+
+def undo_datum_shift(lat: float, lon: float) -> tuple[float, float]:
+    """日本測地系 → 世界測地系の変換を余計にかけた座標を戻す（世界測地系 → 日本測地系の近似式。
+    国土地理院の簡易変換式。日本国内で誤差は数 m 程度）。"""
+    return (lat + 0.00010696 * lat - 0.000017467 * lon - 0.0046020,
+            lon + 0.000046047 * lat + 0.000083049 * lon - 0.010041)
 
 
 def health(n_osm: int, n_atp: int, n_found: int) -> str:
@@ -333,6 +339,8 @@ def to_record(pt: dict, rule: tuple[str, str]) -> dict:
     )
     # 英語名がブランド名だけ（'FamilyMart'）なら、照合できた OSM の英語名（支店名入り）を優先する
     rec["_en_weak"] = bool(en) and not (p.get("name:en") or p.get("branch:en"))
+    # 住所のジオコーディングで付けた座標（chain_spiders.geocoded_feature。block / town）
+    rec["_geocoded"] = p.get("@geocoded") or ""
     return rec
 
 
@@ -410,18 +418,34 @@ def _try_run(key: str, prov: Provider, chain, run: str, raw_cache: dict,
         return {"ok": False, "why": "除外する分類" if pts and excluded else "分類できない",
                 "n_atp": len(pts)}
     target = [r for r in osm_rows if replaces(r, subs)]
-    found = 0
-    pairs = []
-    for r in target:
-        v, d, hit = judge(r["lat"], r["lon"], r["name_ja"] or r["name_en"], chain, pts)
-        if v == "found":
-            found += 1
-            pairs.append((d, r, hit))
-    inside = [p for p in pts if rules[id(p)] and lo0 <= p["lon"] <= lo1 and la0 <= p["lat"] <= la1]
+
+    def match(pts: list[dict]) -> tuple[int, list]:
+        found, pairs = 0, []
+        for r in target:
+            v, d, hit = judge(r["lat"], r["lon"], r["name_ja"] or r["name_en"], chain, pts)
+            if v == "found":
+                found += 1
+                pairs.append((d, r, hit))
+        return found, pairs
+
+    found, pairs = match(pts)
     st = health(len(target), len(pts), found)
+    datum_fixed = False
+    if st != "ok" and health(len(target), len(pts), len(target)) == "ok":
+        # 件数は足りるのに照合できない → 測地系の取り違えを戻して照合し直す
+        shifted = []
+        for p in pts:
+            q = dict(p)
+            q["lat"], q["lon"] = undo_datum_shift(p["lat"], p["lon"])
+            shifted.append(q)
+            rules[id(q)] = rules[id(p)]
+        f2, pairs2 = match(shifted)
+        if health(len(target), len(shifted), f2) == "ok":
+            pts, found, pairs, st, datum_fixed = shifted, f2, pairs2, "ok", True
+    inside = [p for p in pts if rules[id(p)] and lo0 <= p["lon"] <= lo1 and la0 <= p["lat"] <= la1]
     return {"ok": st == "ok", "why": st, "run": run, "pts": inside, "rules": rules, "subs": subs,
             "pairs": pairs, "n_osm": len(target), "n_atp": len(pts), "found": found,
-            "unclassified": sum(1 for p in pts if not rules[id(p)])}
+            "unclassified": sum(1 for p in pts if not rules[id(p)]), "datum_fixed": datum_fixed}
 
 
 def providers(run: str, cache_root: str, offline: bool, own_root: str,
@@ -472,6 +496,9 @@ def merge(records: list[dict], bbox, classify: Callable[[dict], tuple[str, str] 
 
     raw_cache: dict = {}
     seen: set = set()
+    seen_names: dict[str, list[dict]] = defaultdict(list)
+    dup_official = 0
+    geo_osm = geo_town = 0  # ジオコーディングした店: OSM の座標にした数 / 町の精度で照合できず入れなかった数
     drop: set[int] = set()
     added: list[dict] = []
     summary = []
@@ -522,15 +549,29 @@ def merge(records: list[dict], bbox, classify: Callable[[dict], tuple[str, str] 
             if id(hit) in new and id(hit) not in used:
                 used.add(id(hit))
                 _fill_from_osm(new[id(hit)], r)
-        # 同じ店が2回出てくるスパイダーへの備え（同じキー or 同じ名前・ほぼ同じ座標。チェーンをまたいで見る）
+                if new[id(hit)]["_geocoded"]:
+                    # 住所から付けた座標（番地・町の代表点）より、照合できた OSM の店の位置（建物）のほうが確か
+                    new[id(hit)]["lat"], new[id(hit)]["lon"] = r["lat"], r["lon"]
+                    geo_osm += 1
+        # 同じ店が2回出てくるスパイダーへの備え（同じキー、または同じ名前で SAME_STORE_M 以内。
+        # チェーンをまたいで見る）。matsukiyo_jp は1店を数十 m 離れた2地点で載せることがあり、
+        # 座標を丸めて比べるだけでは 'ココカラファイン 壬生店' が2件になっていた。照合できた行を優先する。
         kept = []
-        for rec in new.values():
-            k1 = rec["osm_id"]
-            k2 = (rec["name_ja"], round(rec["lat"], 4), round(rec["lon"], 4))
-            if k1 in seen or k2 in seen:
+        for pid, rec in sorted(new.items(), key=lambda kv: kv[0] not in used):
+            if rec["_geocoded"] == "town" and pid not in used:
+                geo_town += 1  # 町の代表点しか分からず、OSM とも照合できない店は位置が不確かなので入れない
                 continue
-            seen.update((k1, k2))
+            k1 = rec["osm_id"]
+            nk = _nkey(rec["name_ja"] or rec["name_en"])
+            if k1 in seen or any(haversine_m(rec["lat"], rec["lon"], o["lat"], o["lon"]) <= SAME_STORE_M
+                                 for o in seen_names.get(nk, ())):
+                dup_official += 1
+                continue
+            seen.add(k1)
+            if nk:
+                seen_names[nk].append(rec)
             rec.pop("_en_weak", None)
+            rec.pop("_geocoded", None)
             kept.append(rec)
         added += kept
         subs_n = Counter(r["subcategory"] for r in kept)
@@ -539,12 +580,65 @@ def merge(records: list[dict], bbox, classify: Callable[[dict], tuple[str, str] 
             note += f"  例: {kept[0]['name_ja']}"
         if extra:
             note += "  別ブランド: " + " ".join(f"{b}={n}" for b, n in extra.most_common())
-        summary.append((chain, prov.kind if res["run"] == prov.runs[0] else f"{prov.kind}({res['run']})",
+        label = prov.kind if res["run"] == prov.runs[0] else f"{prov.kind}({res['run']})"
+        if res.get("datum_fixed"):
+            label += "+測地系補正"
+            log(f"  {chain.label}: 座標が測地系の取り違えでずれていたので戻した"
+                f"（{res['run']}、照合 {res['found']}/{res['n_osm']}）")
+        summary.append((chain, label,
                         len(replaced), len(kept), res["found"], res["unclassified"],
                         res["n_osm"], note))
 
-    out = [r for r in records if id(r) not in drop] + added
-    return out, summary
+    if geo_osm or geo_town:
+        log(f"住所から座標を付けた店: {geo_osm} 件は照合できた OSM の座標にした / "
+            f"町の代表点しか分からず照合できない {geo_town} 件は入れなかった")
+    if dup_official:
+        log(f"公式データ内の同じ店（同じ名前で {SAME_STORE_M:.0f} m 以内）: {dup_official} 件を除いた")
+    rest = [r for r in records if id(r) not in drop]
+    rest = _drop_beside_official(rest, added, log)
+    return rest + added, summary
+
+
+def _drop_beside_official(rows: list[dict], official: list[dict],
+                          log: Callable[[str], None]) -> list[dict]:
+    """公式の店のすぐ近く（BESIDE_M 以内）に残った、同じ分類の OSM の行で、名前が公式の店名に
+    含まれる（またはその逆の）ものを、同じ店の書き方違いとして除く。チェーンの判定（place_scope）
+    では名前だけで決められないもの（'ライフ'、'中央信用金庫'、'信用金庫'）や、表記が崩れていて
+    チェーンと判定できなかったものを拾う。消した行の項目は公式の店に補う。"""
+    cell = 0.001
+    grid: dict[tuple[int, int], list[dict]] = defaultdict(list)
+    for rec in official:
+        grid[(int(rec["lat"] / cell), int(rec["lon"] / cell))].append(rec)
+    keep, gone = [], []
+    for r in rows:
+        nr = _nkey(r["name_ja"] or r["name_en"])
+        hit = None
+        if len(nr) >= 3:
+            ci, cj = int(r["lat"] / cell), int(r["lon"] / cell)
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    for rec in grid.get((ci + di, cj + dj), ()):
+                        if (rec["category"], rec["subcategory"]) != (r["category"], r["subcategory"]):
+                            continue
+                        na = _nkey(rec["name_ja"] or rec["name_en"])
+                        if not (nr in na or (len(na) >= 4 and na in nr)):
+                            continue
+                        if haversine_m(r["lat"], r["lon"], rec["lat"], rec["lon"]) <= BESIDE_M:
+                            hit = rec
+                            break
+                    if hit:
+                        break
+                if hit:
+                    break
+        if hit is None:
+            keep.append(r)
+        else:
+            _fill_from_osm(hit, r)
+            gone.append((r, hit))
+    if gone:
+        log(f"公式の店の {BESIDE_M:.0f} m 以内に残った同じ店の OSM 行: {len(gone)} 件を除いた"
+            "（例: " + "、".join(f"{r['name_ja'] or r['name_en']}→{h['name_ja']}" for r, h in gone[:5]) + "）")
+    return keep
 
 
 def print_summary(summary: list[tuple], log: Callable[[str], None] = print) -> None:

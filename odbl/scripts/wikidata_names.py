@@ -19,7 +19,6 @@
 from __future__ import annotations
 
 import json
-import math
 import os
 import re
 import sys
@@ -27,6 +26,9 @@ import time
 import unicodedata
 import urllib.parse
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from geo import planar_m  # noqa: E402
 
 USER_AGENT = "zerogiga-map-kyoto-data-script/1.0 (offline transit app; wikidata labels)"
 API = "https://www.wikidata.org/w/api.php"
@@ -180,12 +182,6 @@ def fetch_area(bbox, cache_path: str, offline: bool, refresh: bool = False) -> l
 # 適用
 # ------------------------------------------------------------
 
-def _dist_m(lat1, lon1, lat2, lon2) -> float:
-    dy = (lat1 - lat2) * 111320.0
-    dx = (lon1 - lon2) * 111320.0 * math.cos(math.radians((lat1 + lat2) / 2))
-    return math.hypot(dx, dy)
-
-
 def _qid_of(r: dict) -> str:
     try:
         v = json.loads(r.get("tags_json") or "{}").get("wikidata", "")
@@ -217,7 +213,7 @@ def apply(records: list[dict], bbox, cache_dir: str, offline: bool = False, zh: 
             labels, how = by_id[qid], "by_tag"
         elif r["name_ja"]:
             cands = [(d, it) for it in index.get(_key(r["name_ja"]), [])
-                     if (d := _dist_m(r["lat"], r["lon"], it["lat"], it["lon"])) <= MATCH_M]
+                     if (d := planar_m(r["lat"], r["lon"], it["lat"], it["lon"])) <= MATCH_M]
             if cands:
                 labels, how = min(cands, key=lambda c: c[0])[1]["labels"], "by_name"
         if not labels:

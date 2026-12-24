@@ -33,6 +33,14 @@
                         KPL1 にしたものだけを入れる）
   rail_operators        OSM の駅を「GTFS の鉄道駅と重複」とみなす operator の部分文字列
   chain_spiders         chain_spiders.py（チェーン店の公式一覧。都道府県ごとの URL を持つ）を使うか
+  opendata_portal       opendata_kyoto_city.py が取る自治体のオープンデータ（無ければ取らない）:
+                          key        出力先 data/master/opendata/<key>/
+                          url        ポータルの URL（データセットのページにダウンロードのフォームがある形）
+                          attribution 出典の表記
+                          datasets   {key: {id: データセット番号, format: xlsx か csv,
+                                     header_has: xlsx の表の見出しに含まれる語, title_re: リソース名の絞り込み,
+                                     operator: 施設DBに入れるときの管理者名}}。toilets は osm_sqlite.py が
+                                     公式のトイレとして取り込む（official_toilets.py）
   stop_group_max_m      同名の停留所を 1 つのグループにまとめる距離（これより離れた塊は別グループ）
   stop_name_overrides   別グループに分かれた停留所の名前 {stop_id: {"ja":..., "ja-Hrkt":..., "en":...}}
 """

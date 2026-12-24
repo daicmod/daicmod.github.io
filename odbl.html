@@ -56,8 +56,9 @@
       <h2>作り方（生成スクリプト）</h2>
       <p>ODbL 第4.6条に基づき、元のデータに加えた変更の方法として、データベースの生成に使うスクリプトを公開しています。どなたでも無償で入手できます。</p>
       <ul>
-        <li><a href="odbl/scripts/osm_update.cmd">osm_update.cmd</a> … 生成の手順（実行順）</li>
+        <li><a href="odbl/scripts/osm_update.py">osm_update.py</a> … 生成の手順（実行順）</li>
         <li><a href="odbl/scripts/cities/kyoto.json">cities/kyoto.json</a>・<a href="odbl/scripts/city_config.py">city_config.py</a> … 範囲（緯度経度）と入力ファイルの設定</li>
+        <li><a href="odbl/scripts/geo.py">geo.py</a> … 距離の計算（各スクリプトで共通）</li>
       </ul>
       <h3>歩行ネットワーク</h3>
       <ul>
@@ -75,8 +76,14 @@
         <li><a href="odbl/scripts/osm_sqlite.py">osm_sqlite.py</a> … OpenStreetMap の施設を抽出・分類する</li>
         <li><a href="odbl/scripts/place_scope.py">place_scope.py</a> … 収録する範囲と分類</li>
         <li><a href="odbl/scripts/atp_places.py">atp_places.py</a> … チェーン店を <a href="https://www.alltheplaces.xyz/">All the Places</a>（CC0）と各チェーンの公式店舗一覧（店名・位置の事実のみ）のデータと照合し、置き換える</li>
+        <li><a href="odbl/scripts/official_toilets.py">official_toilets.py</a> … トイレを絞り込み、京都市オープンデータ「トイレ一覧」（CC BY 4.0）と照合して置き換える</li>
+        <li><a href="odbl/scripts/official_medical.py">official_medical.py</a> … 病院・診療所・歯科・薬局を厚生労働省「医療情報ネット」のオープンデータ（公共データ利用規約 第1.0版）と照合し、診療時間などを補う</li>
+        <li><a href="odbl/scripts/official_facilities.py">official_facilities.py</a> … 公共施設を京都市オープンデータ「施設情報一覧」（CC BY 4.0）と照合し、開館時間などを補う</li>
+        <li><a href="odbl/scripts/official_temples.py">official_temples.py</a> … 寺社を各寺社の公式サイトに載っている拝観時間（事実のみ）と照合し、補う</li>
+        <li><a href="odbl/scripts/opendata_http.py">opendata_http.py</a> … 公式データの取得分の置き場所</li>
         <li><a href="odbl/scripts/wikidata_names.py">wikidata_names.py</a> … 観光地の英語名を <a href="https://www.wikidata.org/">Wikidata</a>（CC0）から補う</li>
         <li><a href="odbl/scripts/place_names_i18n.tsv">place_names_i18n.tsv</a> … 英語名の対訳表</li>
+        <li><a href="odbl/scripts/place_terms.py">place_terms.py</a>・<a href="odbl/scripts/place_terms_i18n.tsv">place_terms_i18n.tsv</a> … 地名・施設の種別の対訳表から英語名を組み立てる</li>
         <li><a href="odbl/scripts/places_bin.py">places_bin.py</a>・<a href="odbl/scripts/timetable_format.py">timetable_format.py</a> … アプリ用のバイナリ形式（KPL1）</li>
       </ul>
 
@@ -86,7 +93,7 @@
         <li>歩行ネットワークの範囲は、停留所の範囲から約1km広げたものです。時刻表データが無いときは cities/kyoto.json の walk_bbox_fallback を使います。</li>
         <li>Python 3。追加のパッケージとして pyrosm・numpy・scipy・pmtiles を使います。</li>
       </ul>
-      <p>OpenStreetMap 以外のデータ（各チェーンの公式店舗一覧）を取得する部分は、OpenStreetMap のデータの加工ではないため載せていません。</p>
+      <p>OpenStreetMap 以外のデータ（各チェーンの公式店舗一覧、公的なオープンデータ、寺社の公式サイト）を取得する部分は、OpenStreetMap のデータの加工ではないため載せていません。</p>
       <p>データベースそのもの（機械可読形式）の複製が必要な場合も、下の連絡先までご連絡ください。無償でお渡しします。</p>
 
       <h2>お問い合わせ</h2>
